@@ -24,9 +24,25 @@ const I18N = {
     sources: '来源',
     votes: '赞同',
     comments: '评论',
+    originLabel: '原文（中文）',
+    synthesisLabel: '归纳（提问语言）',
+    stanceAffirmative: '支持',
+    stanceConditional: '有条件',
+    stanceNegative: '否定',
+    stanceNuanced: '细化',
+    stancePractical: '实务',
+    foreignTitle: '外国法对照 · 中国法 vs 俄罗斯法',
+    foreignHint: '同一法律问题，中国法与俄罗斯法如何规定。俄罗斯法一侧引用公开中文译本与俄文原文。',
+    foreignBtn: '生成外国法对照',
+    chinaLaw: '中国法',
+    russiaLaw: '俄罗斯法',
+    foreignCommon: '共同点',
+    foreignDiff: '差异',
+    foreignSources: '来源与核对',
+    foreignFooter: '说明：外国法查明中心提供委托制查明服务，无公开数据库；本栏目数据来自上方公开来源，不连接任何查明中心。',
     mockBadge: '模拟模式',
     liveBadge: '真实数据模式',
-    mockNote: '模拟模式：未配置 Access Secret，展示模拟数据（结构与真实 API 一致）。',
+    mockNote: '模拟模式：未配置 Access Secret，展示模拟数据。接通真实数据：在 developer.zhihu.com/profile 生成 Access Secret，交给 MK，设置为 Vercel 环境变量 ZHIHU_ACCESS_SECRET 后重新部署即可。',
     quota: '剩余额度',
     noResults: '没有找到相关结果，换个问法试试。',
     loading: '加载中…',
@@ -56,9 +72,25 @@ const I18N = {
     sources: 'Sources',
     votes: 'upvotes',
     comments: 'comments',
+    originLabel: 'Original text (Chinese)',
+    synthesisLabel: 'Synthesis (query language)',
+    stanceAffirmative: 'Supportive',
+    stanceConditional: 'Conditional',
+    stanceNegative: 'Opposing',
+    stanceNuanced: 'Nuanced',
+    stancePractical: 'Practical',
+    foreignTitle: 'Foreign-law comparison · Chinese law vs Russian law',
+    foreignHint: 'How Chinese law and Russian law treat the same legal question. The Russian side cites open Chinese translations and the Russian original.',
+    foreignBtn: 'Generate foreign-law comparison',
+    chinaLaw: 'Chinese law',
+    russiaLaw: 'Russian law',
+    foreignCommon: 'Common ground',
+    foreignDiff: 'Differences',
+    foreignSources: 'Sources & verification',
+    foreignFooter: 'Note: foreign-law ascertainment centers provide commissioned services and no public database; this section uses the public sources above and is not connected to any center.',
     mockBadge: 'Mock mode',
     liveBadge: 'Live data mode',
-    mockNote: 'Mock mode: no Access Secret configured; showing mock data with the real API structure.',
+    mockNote: 'Mock mode: no Access Secret configured; showing mock data. For live data, generate an Access Secret at developer.zhihu.com/profile, hand it to MK, and it will be set as the Vercel env var ZHIHU_ACCESS_SECRET and redeployed.',
     quota: 'Remaining quota',
     noResults: 'No results found; try a different phrasing.',
     loading: 'Loading…',
@@ -88,9 +120,25 @@ const I18N = {
     sources: 'Источники',
     votes: 'голосов',
     comments: 'комментариев',
+    originLabel: 'Оригинал (китайский)',
+    synthesisLabel: 'Обобщение (язык запроса)',
+    stanceAffirmative: 'Поддерживает',
+    stanceConditional: 'Условно',
+    stanceNegative: 'Отрицает',
+    stanceNuanced: 'С нюансами',
+    stancePractical: 'Практический',
+    foreignTitle: 'Сравнение с иностранным правом · Китайское право vs российское право',
+    foreignHint: 'Как китайское и российское право регулируют один и тот же вопрос. Российская сторона ссылается на открытые китайские переводы и русский оригинал.',
+    foreignBtn: 'Сравнить с иностранным правом',
+    chinaLaw: 'Китайское право',
+    russiaLaw: 'Российское право',
+    foreignCommon: 'Общее',
+    foreignDiff: 'Различия',
+    foreignSources: 'Источники и проверка',
+    foreignFooter: 'Примечание: центры установления иностранного права оказывают услуги по запросу и не имеют открытой базы данных; этот раздел использует только открытые источники выше и не подключён ни к одному центру.',
     mockBadge: 'Демо-режим',
     liveBadge: 'Реальные данные',
-    mockNote: 'Демо-режим: Access Secret не настроен; показаны демонстрационные данные в структуре реального API.',
+    mockNote: 'Демо-режим: Access Secret не настроен; показаны демонстрационные данные. Для реальных данных создайте Access Secret на developer.zhihu.com/profile, передайте его MK: он будет задан как переменная окружения Vercel ZHIHU_ACCESS_SECRET, после чего будет выполнен повторный деплой.',
     quota: 'Остаток квоты',
     noResults: 'Ничего не найдено; попробуйте другую формулировку.',
     loading: 'Загрузка…',
@@ -175,6 +223,7 @@ async function doSearch() {
   $('results').innerHTML = '';
   $('answersCard').hidden = true;
   $('compareCard').hidden = true;
+  $('foreignCard').hidden = true;
   try {
     const res = await fetch(`/api/search?query=${encodeURIComponent(query)}&count=10`);
     const data = await res.json();
@@ -193,11 +242,15 @@ async function doSearch() {
           <h3><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.title)}</a></h3>
           <p class="summary-text">${esc(it.contentText)}</p>
           <p class="meta">${esc(it.authorName)} · ${it.voteUpCount ?? 0} ${esc(t('votes'))} · ${it.commentCount ?? 0} ${esc(t('comments'))}</p>
-          <button class="open-btn" data-idx="${i}">${esc(t('answersTitle'))} →</button>
+          <button class="open-btn" data-idx="${i}"><span class="chev">▾</span> ${esc(t('answersTitle'))}</button>
         </div>
       </article>`).join('');
     document.querySelectorAll('.open-btn').forEach((btn) => {
-      btn.addEventListener('click', () => openQuestion(parseInt(btn.dataset.idx, 10)));
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.open-btn').forEach((b) => b.classList.remove('open'));
+        btn.classList.add('open');
+        openQuestion(parseInt(btn.dataset.idx, 10));
+      });
     });
   } catch (e) {
     $('searchStatus').textContent = `${t('error')}: ${esc(e.message)}`;
@@ -213,6 +266,7 @@ async function openQuestion(idx) {
   $('answers').innerHTML = '';
   $('answersCard').hidden = false;
   $('compareCard').hidden = true;
+  $('foreignCard').hidden = true;
   try {
     const res = await fetch(`/api/answers?questionUrl=${encodeURIComponent(item.url)}&limit=20`);
     const data = await res.json();
@@ -229,6 +283,7 @@ async function openQuestion(idx) {
       <label class="answer">
         <input type="checkbox" data-idx="${i}" checked>
         <span class="answer-body">
+          <span class="answer-top"><span class="origin-label">${esc(t('originLabel'))}</span>${stanceBadge(a.stance)}</span>
           <span class="summary-text">${esc(a.summary)}</span>
           <span class="meta"><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.url)}</a></span>
         </span>
@@ -245,6 +300,12 @@ async function openQuestion(idx) {
   }
 }
 
+function stanceBadge(stance) {
+  const key = { affirmative: 'stanceAffirmative', conditional: 'stanceConditional', negative: 'stanceNegative', nuanced: 'stanceNuanced', practical: 'stancePractical' }[stance];
+  if (!key) return '';
+  return `<span class="stance stance-${esc(stance)}">${esc(t(key))}</span>`;
+}
+
 function renderPoints(listEl, items) {
   if (!items || items.length === 0) {
     listEl.innerHTML = '<li class="empty">—</li>';
@@ -254,6 +315,18 @@ function renderPoints(listEl, items) {
     const links = (it.sources || []).map((u, i) =>
       `<a href="${esc(u)}" target="_blank" rel="noopener">[${i + 1}]</a>`).join(' ');
     return `<li><p>${esc(it.text)}</p><p class="meta">${esc(t('sources'))}: ${links || '—'}</p></li>`;
+  }).join('');
+}
+
+function renderLawPoints(listEl, items) {
+  if (!items || items.length === 0) {
+    listEl.innerHTML = '<li class="empty">—</li>';
+    return;
+  }
+  listEl.innerHTML = items.map((it) => {
+    const links = (it.sources || []).map((u, i) =>
+      `<a href="${esc(u)}" target="_blank" rel="noopener">[${i + 1}]</a>`).join(' ');
+    return `<li><p>${it.provision ? `<strong>${esc(it.provision)}</strong> — ` : ''}${esc(it.text)}</p><p class="meta">${esc(t('sources'))}: ${links || '—'}</p></li>`;
   }).join('');
 }
 
@@ -283,9 +356,50 @@ async function doCompare() {
     renderPoints($('consensusList'), data.consensus);
     renderPoints($('divergenceList'), data.divergence);
     $('compareCard').hidden = false;
+    $('foreignCard').hidden = false;
+    $('foreignBody').hidden = true;
+    $('foreignDisclaimer').hidden = true;
+    $('foreignNote').hidden = true;
     $('compareCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) {
     $('compareStatus').textContent = `${t('error')}: ${esc(e.message)}`;
+  }
+}
+
+async function doForeign() {
+  $('foreignStatus').textContent = t('loading');
+  try {
+    const res = await fetch('/api/foreign-compare', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        question: state.question,
+        language: state.lang,
+        model: $('model').value,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || data.error || res.status);
+    $('foreignStatus').textContent = data.degraded ? t('degraded') : '';
+    $('foreignDisclaimer').hidden = false;
+    $('foreignDisclaimer').textContent = data.disclaimer || '';
+    if (data.note) {
+      $('foreignNote').hidden = false;
+      $('foreignNote').textContent = data.note;
+    } else {
+      $('foreignNote').hidden = true;
+    }
+    $('foreignSummary').textContent = data.summary || '';
+    renderLawPoints($('chinaList'), data.china);
+    renderLawPoints($('russiaList'), data.russia);
+    renderPoints($('foreignCommonList'), data.common);
+    renderPoints($('foreignDiffList'), data.differences);
+    $('foreignSourceList').innerHTML = (data.sources || []).map((s) =>
+      `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a></li>`).join('');
+    $('foreignBody').hidden = false;
+    $('foreignCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    $('foreignStatus').textContent = `${t('error')}: ${esc(e.message)}`;
   }
 }
 
@@ -294,6 +408,7 @@ $('query').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') doSearch();
 });
 $('compareBtn').addEventListener('click', doCompare);
+$('foreignBtn').addEventListener('click', doForeign);
 $('lang').addEventListener('change', (e) => {
   state.lang = e.target.value;
   applyI18n();

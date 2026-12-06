@@ -54,11 +54,47 @@
 
   <section class="card" id="compareCard" hidden>
     <h2 data-i18n="compareTitle">观点对比</h2>
+    <p class="origin-label" data-i18n="synthesisLabel">归纳（提问语言）</p>
     <p id="compareSummary" class="summary"></p>
-    <h3 data-i18n="consensus">共识</h3>
-    <ul id="consensusList" class="points"></ul>
-    <h3 data-i18n="divergence">分歧</h3>
-    <ul id="divergenceList" class="points"></ul>
+    <div class="compare-grid">
+      <div class="compare-col consensus-col">
+        <h3 data-i18n="consensus">共识</h3>
+        <ul id="consensusList" class="points"></ul>
+      </div>
+      <div class="compare-col divergence-col">
+        <h3 data-i18n="divergence">分歧</h3>
+        <ul id="divergenceList" class="points"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="foreignCard" hidden>
+    <h2 data-i18n="foreignTitle">外国法对照 · 中国法 vs 俄罗斯法</h2>
+    <p class="hint" data-i18n="foreignHint">同一法律问题，中国法与俄罗斯法如何规定。俄罗斯法一侧引用公开中文译本与俄文原文。</p>
+    <button id="foreignBtn" data-i18n="foreignBtn">生成外国法对照</button>
+    <div id="foreignStatus" class="status"></div>
+    <p id="foreignDisclaimer" class="disclaimer" hidden></p>
+    <p id="foreignNote" class="hint" hidden></p>
+    <div id="foreignBody" hidden>
+      <p id="foreignSummary" class="summary"></p>
+      <div class="foreign-grid">
+        <div class="law-col china-col">
+          <h3 data-i18n="chinaLaw">中国法</h3>
+          <ul id="chinaList" class="points"></ul>
+        </div>
+        <div class="law-col russia-col">
+          <h3 data-i18n="russiaLaw">俄罗斯法</h3>
+          <ul id="russiaList" class="points"></ul>
+        </div>
+      </div>
+      <h3 data-i18n="foreignCommon">共同点</h3>
+      <ul id="foreignCommonList" class="points"></ul>
+      <h3 data-i18n="foreignDiff">差异</h3>
+      <ul id="foreignDiffList" class="points"></ul>
+      <h3 data-i18n="foreignSources">来源与核对</h3>
+      <ul id="foreignSourceList" class="source-list"></ul>
+      <p class="hint" data-i18n="foreignFooter">说明：外国法查明中心提供委托制查明服务，无公开数据库；本栏目数据来自上方公开来源，不连接任何查明中心。</p>
+    </div>
   </section>
 
   <footer class="foot">
