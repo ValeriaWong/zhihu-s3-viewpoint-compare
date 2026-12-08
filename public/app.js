@@ -63,6 +63,7 @@ const I18N = {
     foreignOriginalNote: '中方要点以中文呈现，因中国法原文即为中文；俄方要点在原文版为俄文、译文版为中文。',
     provisionOriginal: '原文',
     provisionTranslated: '译文',
+    noChineseTranslation: '暂无中文译文',
     autoFlowTitle: '自动流程',
     stepSearch: '搜索',
     stepAnswers: '加载回答',
@@ -79,6 +80,7 @@ const I18N = {
     noRelated: '暂无相关论文',
     none: '无',
     fallbackNote: '上游响应较慢，已改用快速模型完成本次生成。',
+    badFormat: '生成结果格式异常，请重试。',
     foot: '赛道：AI × 知识与探索 · 知乎黑客松 S3 湾区共创季 · 每个结论都带溯源链接回知乎原文',
   },
   en: {
@@ -140,6 +142,7 @@ const I18N = {
     foreignOriginalNote: 'Chinese-law points are shown in Chinese, as Chinese is the original language of Chinese law; Russian-law points are in Russian in the original view and in Chinese in the translation view.',
     provisionOriginal: 'Original',
     provisionTranslated: 'Translation',
+    noChineseTranslation: 'No Chinese translation yet',
     autoFlowTitle: 'Auto flow',
     stepSearch: 'Search',
     stepAnswers: 'Load answers',
@@ -156,6 +159,7 @@ const I18N = {
     noRelated: 'No related papers yet',
     none: 'n/a',
     fallbackNote: 'The upstream response was slow, so this result was generated with the fast model instead.',
+    badFormat: 'The generated result was malformed; please retry.',
     foot: 'Track: AI x Knowledge & Exploration · Zhihu Hackathon S3 Bay Area Co-creation · every conclusion links back to its Zhihu source',
   },
   ru: {
@@ -217,6 +221,7 @@ const I18N = {
     foreignOriginalNote: 'Пункты по китайскому праву показаны на китайском языке, так как это язык оригинала китайского права; пункты по российскому праву в виде оригинала — на русском, в переводе — на китайском.',
     provisionOriginal: 'Оригинал',
     provisionTranslated: 'Перевод',
+    noChineseTranslation: 'Китайского перевода пока нет',
     autoFlowTitle: 'Авто-процесс',
     stepSearch: 'Поиск',
     stepAnswers: 'Загрузка ответов',
@@ -233,6 +238,7 @@ const I18N = {
     noRelated: 'Подходящих работ пока нет',
     none: 'нет',
     fallbackNote: 'Ответ внешнего сервиса был медленным, поэтому результат сгенерирован быстрой моделью.',
+    badFormat: 'Результат сгенерирован с ошибкой формата; повторите попытку.',
     foot: 'Трек: ИИ × знания и исследования · Хакатон Zhihu S3, Большой залив · каждый вывод ссылается на источник на Zhihu',
   },
 };
@@ -280,6 +286,46 @@ function applyI18n() {
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// A summary that is really a JSON blob (raw model output) must never be
+// rendered as card text. The server now throws on unparseable zhida output,
+// but this guard keeps a malformed payload from ever reaching the page:
+// a genuine one-paragraph summary never starts with "{" or "[".
+function looksLikeJson(s) {
+  const str = String(s || '').trim();
+  return str.startsWith('{') || str.startsWith('[');
+}
+
+// Clear a previous generation's rendered content when a new search /
+// question / generation starts, so a stale result can never resurface
+// (e.g. through the foreign-lang toggle) under a different question.
+// Clear only the foreign card's rendered DOM (not state, not status).
+function clearForeignDom() {
+  const setText = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+  const setHtml = (id) => { const el = $(id); if (el) el.innerHTML = ''; };
+  setText('foreignSummary', '');
+  ['chinaList', 'russiaList', 'foreignCommonList', 'foreignDiffList', 'foreignSourceList'].forEach(setHtml);
+  if ($('foreignBody')) $('foreignBody').hidden = true;
+  if ($('foreignDisclaimer')) $('foreignDisclaimer').hidden = true;
+  if ($('foreignNote')) $('foreignNote').hidden = true;
+}
+
+function resetForeignView() {
+  state.lastForeign = null;
+  const el = $('foreignStatus');
+  if (el) el.textContent = '';
+  clearForeignDom();
+}
+
+function resetCompareView() {
+  const setText = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+  const setHtml = (id) => { const el = $(id); if (el) el.innerHTML = ''; };
+  setText('compareSummary', '');
+  setText('compareStatus', '');
+  ['consensusList', 'divergenceList', 'provisionsList', 'relatedList'].forEach(setHtml);
+  if ($('provisionsBlock')) $('provisionsBlock').hidden = true;
+  if ($('relatedBlock')) $('relatedBlock').hidden = true;
 }
 
 function avatarLetter(name) {
@@ -504,6 +550,8 @@ async function doSearch() {
   $('answersCard').hidden = true;
   $('compareCard').hidden = true;
   $('foreignCard').hidden = true;
+  resetCompareView();
+  resetForeignView();
   try {
     const res = await fetch(`/api/search?query=${encodeURIComponent(query)}&count=10`);
     const data = await res.json();
@@ -553,10 +601,13 @@ async function openQuestion(idx, opts = {}) {
   $('answersCard').hidden = false;
   $('compareCard').hidden = true;
   $('foreignCard').hidden = true;
+  resetCompareView();
+  resetForeignView();
   try {
     const res = await fetch(`/api/answers?questionUrl=${encodeURIComponent(qurl)}&limit=20`);
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || data.error || res.status);
+    if (looksLikeJson(data.summary)) throw new Error(t('badFormat'));
     $('compareStatus').textContent = data.degraded ? t('degraded') : '';
     const items = data.items || [];
     state.answers = items;
@@ -627,11 +678,14 @@ function provisionsPayload() {
 
 // Russian provisions show the Russian original by default, with a per-item
 // 原文/译文 toggle; Chinese provisions have no translation (Chinese is the
-// original) and show no toggle.
+// original) and show no toggle. Bulk Russian provisions have no verified
+// Chinese translation (text is empty, zh_verified is false): they show the
+// original with a "no Chinese translation" note and no toggle, never blank.
 function provisionDisplayText(p) {
   if (p.jurisdiction !== 'ru') return p.text;
   const mode = state.provisionLang[p.id] || 'original';
-  if (mode === 'original' && p.text_original) return p.text_original;
+  if (mode === 'translated' && p.text) return p.text;
+  if (p.text_original) return p.text_original;
   return p.text;
 }
 
@@ -648,9 +702,11 @@ function renderProvisions() {
     const links = (p.sources || []).map((s) =>
       `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join(' · ');
     let toggle = '';
-    if (p.jurisdiction === 'ru' && p.text_original) {
+    if (p.jurisdiction === 'ru' && p.text_original && p.text) {
       const showingOriginal = (state.provisionLang[p.id] || 'original') === 'original';
       toggle = ` <button type="button" class="prov-toggle" data-id="${esc(p.id)}">${esc(t(showingOriginal ? 'provisionTranslated' : 'provisionOriginal'))}</button>`;
+    } else if (p.jurisdiction === 'ru' && p.text_original && !p.text) {
+      toggle = ` <span class="prov-no-translation">${esc(t('noChineseTranslation'))}</span>`;
     }
     return `<li><p>${p.law ? `<strong>${esc(p.law)}${esc(p.article)}</strong> — ` : ''}${esc(provisionDisplayText(p))}${toggle}</p>${links ? `<p class="meta">${esc(t('sources'))}: ${links}</p>` : ''}</li>`;
   }).join('');
@@ -691,6 +747,9 @@ async function doCompare(opts = {}) {
     return false;
   }
   $('compareStatus').textContent = t('loading');
+  $('compareCard').hidden = true;
+  resetCompareView();
+  resetForeignView();
   const answers = [...state.selected].sort((a, b) => a - b).map((i) => state.answers[i]);
   try {
     const res = await fetch('/api/compare', {
@@ -755,6 +814,13 @@ function renderForeignRussia(listEl, items) {
 function renderForeign() {
   const data = state.lastForeign;
   if (!data) return;
+  // Never render a raw JSON blob as the summary: if the payload's summary
+  // looks like JSON source, treat the generation as failed instead.
+  if (looksLikeJson(data.summary)) {
+    clearForeignDom();
+    $('foreignStatus').textContent = `${t('error')}: ${t('badFormat')}`;
+    return;
+  }
   $('foreignStatus').textContent = data.degraded ? t('degraded') : '';
   $('foreignDisclaimer').hidden = false;
   $('foreignDisclaimer').textContent = data.disclaimer || '';
@@ -805,6 +871,7 @@ function renderFallbackNotes() {
 }
 
 async function doForeign(opts = {}) {
+  resetForeignView();
   $('foreignStatus').textContent = t('loading');
   try {
     const res = await fetch('/api/foreign-compare', {
@@ -819,6 +886,7 @@ async function doForeign(opts = {}) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || data.error || res.status);
+    if (looksLikeJson(data.summary)) throw new Error(t('badFormat'));
     state.lastForeign = data;
     renderForeign();
     if (!opts.auto) $('foreignCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -995,4 +1063,6 @@ $('model').addEventListener('change', () => {});
 
 applyI18n();
 loadStatus();
-loadKbData();
+// KB data files (legal-provisions.json 11MB + sag-papers.json 5MB) are NOT
+// loaded at startup: they are fetched lazily on the first search
+// (doSearch awaits loadKbData before retrieval), so the homepage stays fast.
