@@ -78,6 +78,7 @@ const I18N = {
     relatedTitle: '相关研究',
     noRelated: '暂无相关论文',
     none: '无',
+    fallbackNote: '上游响应较慢，已改用快速模型完成本次生成。',
     foot: '赛道：AI × 知识与探索 · 知乎黑客松 S3 湾区共创季 · 每个结论都带溯源链接回知乎原文',
   },
   en: {
@@ -154,6 +155,7 @@ const I18N = {
     relatedTitle: 'Related research',
     noRelated: 'No related papers yet',
     none: 'n/a',
+    fallbackNote: 'The upstream response was slow, so this result was generated with the fast model instead.',
     foot: 'Track: AI x Knowledge & Exploration · Zhihu Hackathon S3 Bay Area Co-creation · every conclusion links back to its Zhihu source',
   },
   ru: {
@@ -230,6 +232,7 @@ const I18N = {
     relatedTitle: 'Связанные исследования',
     noRelated: 'Подходящих работ пока нет',
     none: 'нет',
+    fallbackNote: 'Ответ внешнего сервиса был медленным, поэтому результат сгенерирован быстрой моделью.',
     foot: 'Трек: ИИ × знания и исследования · Хакатон Zhihu S3, Большой залив · каждый вывод ссылается на источник на Zhihu',
   },
 };
@@ -258,6 +261,7 @@ const state = {
   // original for Russian provisions; Chinese provisions have no translation).
   foreignLang: 'original',
   lastForeign: null,
+  lastCompareFallback: false,
   provisionLang: {},
 };
 
@@ -704,6 +708,8 @@ async function doCompare(opts = {}) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || data.error || res.status);
     $('compareStatus').textContent = data.degraded ? t('degraded') : '';
+    state.lastCompareFallback = data.fallback === true;
+    renderFallbackNotes();
     $('compareSummary').textContent = data.summary || '';
     renderPoints($('consensusList'), data.consensus);
     renderPoints($('divergenceList'), data.divergence);
@@ -765,6 +771,7 @@ function renderForeign() {
   renderPoints($('foreignDiffList'), data.differences);
   $('foreignSourceList').innerHTML = (data.sources || []).map((s) =>
     `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a></li>`).join('');
+  renderFallbackNotes();
   $('foreignBody').hidden = false;
 }
 
@@ -776,6 +783,25 @@ function setForeignLang(mode) {
   if (o) o.classList.toggle('active', mode === 'original');
   if (tr) tr.classList.toggle('active', mode === 'translated');
   renderForeign();
+}
+
+// Fallback note: shown above a card when its result came from the fast-model
+// retry after the requested model failed upstream. Driven by state (not by
+// a one-off textContent write) so it survives the foreign-lang toggle and
+// follows the UI language on switch. Only updated on a successful
+// generation, so it always describes the result currently displayed.
+function renderFallbackNotes() {
+  const c = $('compareFallback');
+  if (c) {
+    c.hidden = !state.lastCompareFallback;
+    if (state.lastCompareFallback) c.textContent = t('fallbackNote');
+  }
+  const f = $('foreignFallback');
+  if (f) {
+    const show = Boolean(state.lastForeign && state.lastForeign.fallback);
+    f.hidden = !show;
+    if (show) f.textContent = t('fallbackNote');
+  }
 }
 
 async function doForeign(opts = {}) {
@@ -962,6 +988,7 @@ $('lang').addEventListener('change', (e) => {
   applyI18n();
   renderAutoSteps();
   updateSortNote();
+  renderFallbackNotes();
   loadStatus();
 });
 $('model').addEventListener('change', () => {});
