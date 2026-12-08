@@ -85,12 +85,19 @@ button:hover { background: #0d3f6b; }
   .foreign-grid { grid-template-columns: 1fr; }
 }
 
-/* Sort toggle (frontend-only re-sort; default is Zhihu's order). */
+/* Sort toggle (frontend-only re-sort; default is relevance). */
 .sort-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: #667085; }
 .sort-btn { padding: 4px 12px; font-size: 13px; background: #eef4fa; color: #0f4c81; border: 1px solid #c9d6e3; }
 .sort-btn:hover { background: #e2edf7; }
 .sort-btn.active { background: #0f4c81; color: #fff; border-color: #0f4c81; }
 .sort-note { margin-top: 6px; }
+
+/* Relevance score badge on each search result. */
+.rel-score { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: #eef4fa; color: #0f4c81; margin-left: 6px; }
+
+/* Per-provision 原文/译文 toggle (Russian provisions only). */
+.prov-toggle { padding: 2px 10px; font-size: 12px; background: #eef4fa; color: #0f4c81; border: 1px solid #c9d6e3; margin-left: 8px; }
+.prov-toggle:hover { background: #e2edf7; }
 
 /* Auto-flow progress panel. */
 .auto-flow { margin-top: 12px; border: 1px solid #c9d6e3; border-radius: 10px; padding: 12px; background: #f8fafc; }

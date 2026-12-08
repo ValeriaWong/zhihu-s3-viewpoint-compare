@@ -43,7 +43,8 @@
     <div id="searchStatus" class="status"></div>
     <div class="sort-row">
       <span data-i18n="sortLabel">排序</span>
-      <button id="sortZhihuBtn" class="sort-btn active" type="button" data-i18n="sortZhihu">知乎排序</button>
+      <button id="sortRelevanceBtn" class="sort-btn active" type="button" data-i18n="sortRelevance">按相关度</button>
+      <button id="sortZhihuBtn" class="sort-btn" type="button" data-i18n="sortZhihu">知乎排序</button>
       <button id="sortVotesBtn" class="sort-btn" type="button" data-i18n="sortVotes">按赞同数</button>
     </div>
     <p id="sortNote" class="hint sort-note" hidden></p>
@@ -92,6 +93,11 @@
     <h2 data-i18n="foreignTitle">外国法对照 · 中国法 vs 俄罗斯法</h2>
     <p class="hint" data-i18n="foreignHint">同一法律问题，中国法与俄罗斯法如何规定。俄罗斯法一侧引用公开中文译本与俄文原文。</p>
     <button id="foreignBtn" data-i18n="foreignBtn">生成外国法对照</button>
+    <div class="sort-row">
+      <button id="foreignOriginalBtn" class="sort-btn active" type="button" data-i18n="foreignOriginal">原文</button>
+      <button id="foreignTranslatedBtn" class="sort-btn" type="button" data-i18n="foreignTranslated">译文</button>
+    </div>
+    <p class="hint" data-i18n="foreignOriginalNote">中方要点以中文呈现，因中国法原文即为中文；俄方要点在原文版为俄文、译文版为中文。</p>
     <div id="foreignStatus" class="status"></div>
     <p id="foreignDisclaimer" class="disclaimer" hidden></p>
     <p id="foreignNote" class="hint" hidden></p>

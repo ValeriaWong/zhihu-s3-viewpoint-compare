@@ -53,8 +53,16 @@ const I18N = {
     sortLabel: '排序',
     sortZhihu: '知乎排序',
     sortVotes: '按赞同数',
+    sortRelevance: '按相关度',
     sortNoteZhihu: '当前按知乎官方排序（RankingScore）列出，本站未做二次排序。',
     sortNoteVotes: '当前按赞同数从高到低排序，赞同数相同按 RankingScore。',
+    sortNoteRelevance: '当前按相关度从高到低排序：相关度 = 标题命中×0.5 + 摘要命中×0.3 + 知乎 RankingScore（归一化）×0.2。',
+    relevance: '相关度',
+    foreignOriginal: '原文',
+    foreignTranslated: '译文',
+    foreignOriginalNote: '中方要点以中文呈现，因中国法原文即为中文；俄方要点在原文版为俄文、译文版为中文。',
+    provisionOriginal: '原文',
+    provisionTranslated: '译文',
     autoFlowTitle: '自动流程',
     stepSearch: '搜索',
     stepAnswers: '加载回答',
@@ -121,8 +129,16 @@ const I18N = {
     sortLabel: 'Sort',
     sortZhihu: 'Zhihu ranking',
     sortVotes: 'Most upvoted',
+    sortRelevance: 'By relevance',
     sortNoteZhihu: 'Currently in Zhihu’s official order (RankingScore); no re-ranking applied.',
     sortNoteVotes: 'Currently sorted by upvotes, highest first; ties broken by RankingScore.',
+    sortNoteRelevance: 'Currently sorted by relevance, highest first: relevance = title hits × 0.5 + summary hits × 0.3 + normalized Zhihu RankingScore × 0.2.',
+    relevance: 'Relevance',
+    foreignOriginal: 'Original',
+    foreignTranslated: 'Translation',
+    foreignOriginalNote: 'Chinese-law points are shown in Chinese, as Chinese is the original language of Chinese law; Russian-law points are in Russian in the original view and in Chinese in the translation view.',
+    provisionOriginal: 'Original',
+    provisionTranslated: 'Translation',
     autoFlowTitle: 'Auto flow',
     stepSearch: 'Search',
     stepAnswers: 'Load answers',
@@ -189,8 +205,16 @@ const I18N = {
     sortLabel: 'Сортировка',
     sortZhihu: 'Рейтинг Zhihu',
     sortVotes: 'По голосам',
+    sortRelevance: 'По релевантности',
     sortNoteZhihu: 'Сейчас в официальном порядке Zhihu (RankingScore), без дополнительной сортировки.',
     sortNoteVotes: 'Сейчас по числу голосов, по убыванию; при равенстве — по RankingScore.',
+    sortNoteRelevance: 'Сейчас по релевантности, по убыванию: релевантность = совпадения в заголовке × 0,5 + совпадения в аннотации × 0,3 + нормализованный RankingScore Zhihu × 0,2.',
+    relevance: 'Релевантность',
+    foreignOriginal: 'Оригинал',
+    foreignTranslated: 'Перевод',
+    foreignOriginalNote: 'Пункты по китайскому праву показаны на китайском языке, так как это язык оригинала китайского права; пункты по российскому праву в виде оригинала — на русском, в переводе — на китайском.',
+    provisionOriginal: 'Оригинал',
+    provisionTranslated: 'Перевод',
     autoFlowTitle: 'Авто-процесс',
     stepSearch: 'Поиск',
     stepAnswers: 'Загрузка ответов',
@@ -215,7 +239,7 @@ const state = {
   mode: 'mock',
   results: [],
   resultsRaw: [],
-  sortMode: 'zhihu',
+  sortMode: 'relevance',
   question: '',
   questionUrl: '',
   answers: [],
@@ -229,6 +253,12 @@ const state = {
   kbPromise: null,
   retrievedProvisions: [],
   matchedPapers: [],
+  // Bilingual display: foreign-law panel (original/translated, default
+  // original) and per-provision original/translation choice (default
+  // original for Russian provisions; Chinese provisions have no translation).
+  foreignLang: 'original',
+  lastForeign: null,
+  provisionLang: {},
 };
 
 const $ = (id) => document.getElementById(id);
@@ -324,31 +354,72 @@ function retrievePapers(query) {
   return scored.slice(0, 5).map((s) => s.p);
 }
 
-// ---- Sorting (frontend only; the backend returns Zhihu's order) ----
+// ---- Relevance ranking (frontend only; the backend returns Zhihu's order) ----
+// Query tokens: split on whitespace/punctuation, deduped, compared as-is
+// (no stemming; case-insensitive for latin/cyrillic, which does not affect
+// Chinese). Title coverage x 0.5 + summary coverage x 0.3 + normalized
+// RankingScore x 0.2, shown as an integer 0-100.
+const TOKEN_SPLIT = /[\s,;:.!?？！。、，；：·\-–—()（）\[\]{}"'«»„“”]+/;
+function tokenizeQuery(query) {
+  const seen = new Set();
+  const out = [];
+  for (const raw of String(query || '').split(TOKEN_SPLIT)) {
+    const tok = raw.trim().toLowerCase();
+    if (tok && !seen.has(tok)) { seen.add(tok); out.push(tok); }
+  }
+  return out;
+}
+
+function coverage(text, tokens) {
+  if (tokens.length === 0) return 0;
+  const hay = String(text || '').toLowerCase();
+  let hit = 0;
+  for (const tok of tokens) if (hay.includes(tok)) hit += 1;
+  return hit / tokens.length;
+}
+
+function relevanceScore(item, tokens, maxRank) {
+  const titleCov = coverage(item.title, tokens);
+  const sumCov = coverage(item.contentText, tokens);
+  const rank = item.rankingScore == null ? 0 : item.rankingScore;
+  const normRank = maxRank > 0 ? rank / maxRank : 0;
+  return Math.round((0.5 * titleCov + 0.3 * sumCov + 0.2 * normRank) * 100);
+}
+
 function sortedResults() {
-  const items = state.resultsRaw.map((it, i) => ({ it, i }));
+  const tokens = tokenizeQuery(state.question);
+  const maxRank = state.resultsRaw.reduce((m, it) => Math.max(m, it.rankingScore ?? 0), 0);
+  const items = state.resultsRaw.map((it, i) => ({ it, i, rel: relevanceScore(it, tokens, maxRank) }));
   if (state.sortMode === 'votes') {
     items.sort((a, b) =>
       (b.it.voteUpCount ?? 0) - (a.it.voteUpCount ?? 0)
       || (b.it.rankingScore ?? -1) - (a.it.rankingScore ?? -1)
       || a.i - b.i);
+  } else if (state.sortMode === 'relevance') {
+    items.sort((a, b) =>
+      b.rel - a.rel
+      || (b.it.rankingScore ?? -1) - (a.it.rankingScore ?? -1)
+      || a.i - b.i);
   }
-  return items.map((x) => x.it);
+  return items.map((x) => ({ ...x.it, _rel: x.rel }));
 }
 
 function updateSortNote() {
   const el = $('sortNote');
   if (!el) return;
-  el.textContent = state.sortMode === 'votes' ? t('sortNoteVotes') : t('sortNoteZhihu');
+  el.textContent = state.sortMode === 'votes' ? t('sortNoteVotes')
+    : state.sortMode === 'relevance' ? t('sortNoteRelevance') : t('sortNoteZhihu');
   el.hidden = state.resultsRaw.length === 0;
+  const rel = $('sortRelevanceBtn');
   const zh = $('sortZhihuBtn');
   const vo = $('sortVotesBtn');
+  if (rel) rel.classList.toggle('active', state.sortMode === 'relevance');
   if (zh) zh.classList.toggle('active', state.sortMode === 'zhihu');
   if (vo) vo.classList.toggle('active', state.sortMode === 'votes');
 }
 
 function setSortMode(mode) {
-  if (mode !== 'zhihu' && mode !== 'votes') return;
+  if (mode !== 'zhihu' && mode !== 'votes' && mode !== 'relevance') return;
   state.sortMode = mode;
   state.results = sortedResults();
   renderResults();
@@ -401,7 +472,7 @@ function renderResults() {
         <div class="result-body">
           <h3><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.title)}</a></h3>
           <p class="summary-text">${esc(it.contentText)}</p>
-          <p class="meta">${esc(it.authorName)} · ${it.voteUpCount ?? 0} ${esc(t('votes'))} · ${it.commentCount ?? 0} ${esc(t('comments'))}</p>
+          <p class="meta">${esc(it.authorName)} · ${it.voteUpCount ?? 0} ${esc(t('votes'))} · ${it.commentCount ?? 0} ${esc(t('comments'))}<span class="rel-score">${esc(t('relevance'))} ${it._rel ?? ''}</span></p>
           <button class="open-btn" data-idx="${i}"><span class="chev">▾</span> ${esc(t('answersTitle'))}</button>
         </div>
       </article>`).join('');
@@ -546,7 +617,18 @@ function renderLawPoints(listEl, items) {
 function provisionsPayload() {
   return (state.retrievedProvisions || []).slice(0, 4).map((p) => ({
     id: p.id, law: p.law, article: p.article, text: p.text,
+    text_original: p.text_original || '',
   }));
+}
+
+// Russian provisions show the Russian original by default, with a per-item
+// 原文/译文 toggle; Chinese provisions have no translation (Chinese is the
+// original) and show no toggle.
+function provisionDisplayText(p) {
+  if (p.jurisdiction !== 'ru') return p.text;
+  const mode = state.provisionLang[p.id] || 'original';
+  if (mode === 'original' && p.text_original) return p.text_original;
+  return p.text;
 }
 
 function renderProvisions() {
@@ -561,8 +643,21 @@ function renderProvisions() {
   list.innerHTML = items.map((p) => {
     const links = (p.sources || []).map((s) =>
       `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join(' · ');
-    return `<li><p>${p.law ? `<strong>${esc(p.law)}${esc(p.article)}</strong> — ` : ''}${esc(p.text)}</p>${links ? `<p class="meta">${esc(t('sources'))}: ${links}</p>` : ''}</li>`;
+    let toggle = '';
+    if (p.jurisdiction === 'ru' && p.text_original) {
+      const showingOriginal = (state.provisionLang[p.id] || 'original') === 'original';
+      toggle = ` <button type="button" class="prov-toggle" data-id="${esc(p.id)}">${esc(t(showingOriginal ? 'provisionTranslated' : 'provisionOriginal'))}</button>`;
+    }
+    return `<li><p>${p.law ? `<strong>${esc(p.law)}${esc(p.article)}</strong> — ` : ''}${esc(provisionDisplayText(p))}${toggle}</p>${links ? `<p class="meta">${esc(t('sources'))}: ${links}</p>` : ''}</li>`;
   }).join('');
+  list.querySelectorAll('.prov-toggle').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      const cur = state.provisionLang[id] || 'original';
+      state.provisionLang[id] = cur === 'original' ? 'translated' : 'original';
+      renderProvisions();
+    });
+  });
   block.hidden = false;
 }
 
@@ -627,6 +722,62 @@ async function doCompare(opts = {}) {
   }
 }
 
+// Bilingual foreign-law rendering. Russian-law points carry both a Russian
+// original ("ru") and a Chinese translation ("zh"); the panel toggle picks
+// which one to show (default: original). Chinese-law points are always
+// Chinese (Chinese is their original). If a point has neither "ru" nor
+// "zh" (older single-language data), fall back to its "text" so the panel
+// never renders blank.
+function foreignRuText(it) {
+  if (!it) return '';
+  if (state.foreignLang === 'original') return it.ru || it.text || '';
+  return it.zh || it.text || '';
+}
+
+function renderForeignRussia(listEl, items) {
+  if (!items || items.length === 0) {
+    listEl.innerHTML = '<li class="empty">—</li>';
+    return;
+  }
+  listEl.innerHTML = items.map((it) => {
+    const links = (it.sources || []).map((u, i) =>
+      `<a href="${esc(u)}" target="_blank" rel="noopener">[${i + 1}]</a>`).join(' ');
+    return `<li><p>${it.provision ? `<strong>${esc(it.provision)}</strong> — ` : ''}${esc(foreignRuText(it))}</p><p class="meta">${esc(t('sources'))}: ${links || '—'}</p></li>`;
+  }).join('');
+}
+
+function renderForeign() {
+  const data = state.lastForeign;
+  if (!data) return;
+  $('foreignStatus').textContent = data.degraded ? t('degraded') : '';
+  $('foreignDisclaimer').hidden = false;
+  $('foreignDisclaimer').textContent = data.disclaimer || '';
+  if (data.note) {
+    $('foreignNote').hidden = false;
+    $('foreignNote').textContent = data.note;
+  } else {
+    $('foreignNote').hidden = true;
+  }
+  $('foreignSummary').textContent = data.summary || '';
+  renderLawPoints($('chinaList'), data.china);
+  renderForeignRussia($('russiaList'), data.russia);
+  renderPoints($('foreignCommonList'), data.common);
+  renderPoints($('foreignDiffList'), data.differences);
+  $('foreignSourceList').innerHTML = (data.sources || []).map((s) =>
+    `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a></li>`).join('');
+  $('foreignBody').hidden = false;
+}
+
+function setForeignLang(mode) {
+  if (mode !== 'original' && mode !== 'translated') return;
+  state.foreignLang = mode;
+  const o = $('foreignOriginalBtn');
+  const tr = $('foreignTranslatedBtn');
+  if (o) o.classList.toggle('active', mode === 'original');
+  if (tr) tr.classList.toggle('active', mode === 'translated');
+  renderForeign();
+}
+
 async function doForeign(opts = {}) {
   $('foreignStatus').textContent = t('loading');
   try {
@@ -642,23 +793,8 @@ async function doForeign(opts = {}) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || data.error || res.status);
-    $('foreignStatus').textContent = data.degraded ? t('degraded') : '';
-    $('foreignDisclaimer').hidden = false;
-    $('foreignDisclaimer').textContent = data.disclaimer || '';
-    if (data.note) {
-      $('foreignNote').hidden = false;
-      $('foreignNote').textContent = data.note;
-    } else {
-      $('foreignNote').hidden = true;
-    }
-    $('foreignSummary').textContent = data.summary || '';
-    renderLawPoints($('chinaList'), data.china);
-    renderLawPoints($('russiaList'), data.russia);
-    renderPoints($('foreignCommonList'), data.common);
-    renderPoints($('foreignDiffList'), data.differences);
-    $('foreignSourceList').innerHTML = (data.sources || []).map((s) =>
-      `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a></li>`).join('');
-    $('foreignBody').hidden = false;
+    state.lastForeign = data;
+    renderForeign();
     if (!opts.auto) $('foreignCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
     return true;
   } catch (e) {
@@ -813,8 +949,11 @@ $('query').addEventListener('keydown', (e) => {
 });
 $('compareBtn').addEventListener('click', () => doCompare());
 $('foreignBtn').addEventListener('click', () => doForeign());
+$('sortRelevanceBtn').addEventListener('click', () => setSortMode('relevance'));
 $('sortZhihuBtn').addEventListener('click', () => setSortMode('zhihu'));
 $('sortVotesBtn').addEventListener('click', () => setSortMode('votes'));
+$('foreignOriginalBtn').addEventListener('click', () => setForeignLang('original'));
+$('foreignTranslatedBtn').addEventListener('click', () => setForeignLang('translated'));
 $('autoRetryBtn').addEventListener('click', () => {
   if (state.auto.failedStep) runAutoFlow(state.auto.failedStep);
 });
