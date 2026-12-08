@@ -8,10 +8,45 @@
 </head>
 <body>
 <header class="topbar">
-  <div class="wrap">
-    <h1 data-i18n="title">观澜 · 法律观点对比助手</h1>
-    <p class="tagline" data-i18n="tagline">用知乎真实问答，对比法律观点，处处可溯源</p>
-    <div class="controls">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">观</div>
+      <div class="brand-text">
+        <h1 data-i18n="title">观澜 · 法律观点对比助手</h1>
+        <p class="tagline" data-i18n="tagline">用知乎真实问答，对比法律观点，处处可溯源</p>
+      </div>
+    </div>
+    <div class="top-status">
+      <span id="modeBadge" class="badge">…</span>
+      <span id="quotaLine" class="quota"></span>
+    </div>
+  </div>
+</header>
+
+<!-- 主线步骤轨：搜索 → 回答 → 对比 → 外国法对照。常驻可见，状态随自动流程推进。 -->
+<nav class="step-rail" aria-label="流程进度">
+  <div class="wrap step-rail-inner">
+    <ol id="stepRail" class="steps"></ol>
+    <button id="stepRetryBtn" type="button" class="retry-btn" hidden data-i18n="autoRetry">重试</button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <!-- 第 1 步：提问 -->
+  <section class="card stage stage-search" id="searchStage" aria-labelledby="searchStageTitle">
+    <header class="stage-head">
+      <span class="stage-num" aria-hidden="true">1</span>
+      <div class="stage-head-text">
+        <h2 id="searchStageTitle" data-i18n="stepSearchTitle">提问</h2>
+        <p class="stage-desc" data-i18n="stepSearchDesc">问一个法律问题，自动跑完搜索、对比与外国法对照。</p>
+      </div>
+    </header>
+    <div class="search-row">
+      <input id="query" type="text" data-i18n-ph="searchPlaceholder" placeholder="输入法律问题，例如：未成年人签订的合同有效吗？">
+      <button id="searchBtn" type="button" data-i18n="searchBtn">搜索知乎问答</button>
+    </div>
+    <div class="search-controls">
       <label><span data-i18n="language">回答语言</span>
         <select id="lang">
           <option value="zh">中文</option>
@@ -26,84 +61,108 @@
           <option value="agent" data-i18n="modelAgent">智能思考</option>
         </select>
       </label>
-      <span id="modeBadge" class="badge">…</span>
     </div>
-    <p id="mockNote" class="mock-note" hidden data-i18n="mockNote">模拟模式：未配置 Access Secret，展示模拟数据（结构与真实 API 一致）。</p>
-    <p id="quotaLine" class="quota"></p>
-  </div>
-</header>
-
-<main class="wrap">
-  <section class="card">
-    <div class="search-row">
-      <input id="query" type="text" data-i18n-ph="searchPlaceholder" placeholder="输入法律问题，例如：未成年人签订的合同有效吗？">
-      <button id="searchBtn" data-i18n="searchBtn">搜索知乎问答</button>
-    </div>
+    <div class="sample-chips" id="sampleChips"></div>
     <p class="hint" data-i18n="searchHint">知乎内容以中文为主；提问可用中文、英文或俄文，对比结果按上方选择的语言呈现。</p>
-    <div id="searchStatus" class="status"></div>
-    <div class="sort-row">
-      <span data-i18n="sortLabel">排序</span>
-      <button id="sortRelevanceBtn" class="sort-btn active" type="button" data-i18n="sortRelevance">按相关度</button>
-      <button id="sortZhihuBtn" class="sort-btn" type="button" data-i18n="sortZhihu">知乎排序</button>
-      <button id="sortVotesBtn" class="sort-btn" type="button" data-i18n="sortVotes">按赞同数</button>
-    </div>
-    <p id="sortNote" class="hint sort-note" hidden></p>
-    <div id="autoFlow" class="auto-flow" hidden>
-      <h3 data-i18n="autoFlowTitle">自动流程</h3>
-      <ol id="autoSteps" class="auto-steps"></ol>
-      <p id="autoError" class="status" hidden></p>
-      <button id="autoRetryBtn" type="button" data-i18n="autoRetry" hidden>重试</button>
-    </div>
-    <div id="results" class="results"></div>
+    <p id="mockNote" class="mock-note" hidden data-i18n="mockNote">模拟模式：未配置 Access Secret，展示模拟数据。接通真实数据：在 developer.zhihu.com/profile 生成 Access Secret，交给 MK，设置为 Vercel 环境变量 ZHIHU_ACCESS_SECRET 后重新部署即可。</p>
+    <div id="searchStatus" class="status" role="status"></div>
   </section>
 
-  <section class="card" id="answersCard" hidden>
-    <h2 data-i18n="answersTitle">同一问题下的多条回答摘要</h2>
-    <p class="hint" data-i18n="selectAnswers">勾选要参与对比的回答，点击生成观点对比。</p>
-    <div id="answers" class="answers"></div>
-    <button id="compareBtn" data-i18n="compareBtn">生成观点对比</button>
-    <div id="compareStatus" class="status"></div>
-  </section>
-
-  <p id="compareFallback" class="hint fallback-note" hidden></p>
-  <section class="card" id="compareCard" hidden>
-    <h2 data-i18n="compareTitle">观点对比</h2>
-    <p class="origin-label" data-i18n="synthesisLabel">归纳（提问语言）</p>
-    <p id="compareSummary" class="summary"></p>
-    <div class="compare-grid">
-      <div class="compare-col consensus-col">
-        <h3 data-i18n="consensus">共识</h3>
-        <ul id="consensusList" class="points"></ul>
+  <!-- 第 2 步：知乎回答 -->
+  <section class="card stage" id="resultsStage" aria-labelledby="resultsStageTitle">
+    <header class="stage-head">
+      <span class="stage-num" aria-hidden="true">2</span>
+      <div class="stage-head-text">
+        <h2 id="resultsStageTitle" data-i18n="stepAnswersTitle">知乎回答</h2>
+        <p class="stage-desc" data-i18n="stepAnswersDesc">相关问题与同一问题下的多条回答摘要。</p>
       </div>
-      <div class="compare-col divergence-col">
-        <h3 data-i18n="divergence">分歧</h3>
-        <ul id="divergenceList" class="points"></ul>
+      <span id="resultsCount" class="count" hidden></span>
+    </header>
+    <div class="empty-state" id="resultsEmpty">
+      <p class="empty-title" data-i18n="emptyResultsTitle">还没有搜索结果</p>
+      <p class="empty-desc" data-i18n="emptyResultsDesc">在上方输入法律问题并搜索，相关知乎问答会出现在这里。</p>
+    </div>
+    <div id="resultsBody" hidden>
+      <div class="sort-bar" id="sortBar">
+        <span class="sort-label" data-i18n="sortLabel">排序</span>
+        <div class="segmented" role="group" aria-label="排序方式">
+          <button id="sortRelevanceBtn" class="seg-btn active" type="button" data-i18n="sortRelevance">按相关度</button>
+          <button id="sortZhihuBtn" class="seg-btn" type="button" data-i18n="sortZhihu">知乎排序</button>
+          <button id="sortVotesBtn" class="seg-btn" type="button" data-i18n="sortVotes">按赞同数</button>
+        </div>
       </div>
-    </div>
-    <div id="provisionsBlock" hidden>
-      <h3 data-i18n="provisionsTitle">检索到的法条</h3>
-      <ul id="provisionsList" class="points"></ul>
-    </div>
-    <div id="relatedBlock" hidden>
-      <h3 data-i18n="relatedTitle">相关研究</h3>
-      <ul id="relatedList" class="points"></ul>
+      <p id="sortNote" class="hint sort-note"></p>
+      <div id="results" class="results"></div>
+      <div id="answersWrap" hidden>
+        <h3 class="sub-title" data-i18n="answersTitle">同一问题下的多条回答摘要</h3>
+        <p class="hint" data-i18n="selectAnswers">勾选要参与对比的回答，点击重新生成观点对比；自动流程已按前 5 条生成过一次。</p>
+        <div id="answers" class="answers"></div>
+        <div class="action-row">
+          <button id="compareBtn" type="button" data-i18n="compareBtn">重新生成观点对比</button>
+          <span id="compareStatus" class="status" role="status"></span>
+        </div>
+      </div>
     </div>
   </section>
 
-  <p id="foreignFallback" class="hint fallback-note" hidden></p>
-  <section class="card" id="foreignCard" hidden>
-    <h2 data-i18n="foreignTitle">外国法对照 · 中国法 vs 俄罗斯法</h2>
-    <p class="hint" data-i18n="foreignHint">同一法律问题，中国法与俄罗斯法如何规定。俄罗斯法一侧引用公开中文译本与俄文原文。</p>
-    <button id="foreignBtn" data-i18n="foreignBtn">生成外国法对照</button>
-    <div class="sort-row">
-      <button id="foreignOriginalBtn" class="sort-btn active" type="button" data-i18n="foreignOriginal">原文</button>
-      <button id="foreignTranslatedBtn" class="sort-btn" type="button" data-i18n="foreignTranslated">译文</button>
+  <!-- 第 3 步：观点对比（主线结果，最醒目） -->
+  <section class="card stage stage-compare" id="compareStage" aria-labelledby="compareStageTitle">
+    <header class="stage-head">
+      <span class="stage-num" aria-hidden="true">3</span>
+      <div class="stage-head-text">
+        <h2 id="compareStageTitle" data-i18n="compareTitle">观点对比</h2>
+        <p class="stage-desc" data-i18n="stepCompareDesc">多方回答的共识与分歧，每条结论都可溯源回知乎原文。</p>
+      </div>
+      <span class="stage-tag" data-i18n="mainResultTag">主线结果</span>
+    </header>
+    <p id="compareFallback" class="hint fallback-note" hidden></p>
+    <div class="empty-state" id="compareEmpty">
+      <p class="empty-title" data-i18n="emptyCompareTitle">对比尚未生成</p>
+      <p class="empty-desc" data-i18n="emptyCompareDesc">搜索后将自动生成观点对比；也可以在回答列表里勾选回答后手动生成。</p>
     </div>
-    <p class="hint" data-i18n="foreignOriginalNote">中方要点以中文呈现，因中国法原文即为中文；俄方要点在原文版为俄文、译文版为中文。</p>
-    <div id="foreignStatus" class="status"></div>
-    <p id="foreignDisclaimer" class="disclaimer" hidden></p>
-    <p id="foreignNote" class="hint" hidden></p>
+    <div id="compareBody" hidden>
+      <p class="origin-label" data-i18n="synthesisLabel">归纳（提问语言）</p>
+      <p id="compareSummary" class="summary"></p>
+      <p class="hint" id="traceHint" data-i18n="traceHint">点 [n] 打开知乎原文，同时在上方回答列表中标亮该条来源。</p>
+      <div class="compare-grid">
+        <div class="compare-col consensus-col">
+          <h3 data-i18n="consensus">共识</h3>
+          <ul id="consensusList" class="points"></ul>
+        </div>
+        <div class="compare-col divergence-col">
+          <h3 data-i18n="divergence">分歧</h3>
+          <ul id="divergenceList" class="points"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 第 4 步：外国法对照 -->
+  <section class="card stage stage-foreign" id="foreignStage" aria-labelledby="foreignStageTitle">
+    <header class="stage-head">
+      <span class="stage-num" aria-hidden="true">4</span>
+      <div class="stage-head-text">
+        <h2 id="foreignStageTitle" data-i18n="foreignTitle">外国法对照 · 中国法 vs 俄罗斯法</h2>
+        <p class="stage-desc" data-i18n="foreignHint">同一法律问题，中国法与俄罗斯法如何规定。俄罗斯法一侧引用公开中文译本与俄文原文。</p>
+      </div>
+      <span class="stage-tag" data-i18n="mainResultTag">主线结果</span>
+    </header>
+    <p id="foreignFallback" class="hint fallback-note" hidden></p>
+    <div class="empty-state" id="foreignEmpty">
+      <p class="empty-title" data-i18n="emptyForeignTitle">外国法对照尚未生成</p>
+      <p class="empty-desc" data-i18n="emptyForeignDesc">观点对比完成后将自动生成；也可以点下方按钮手动生成。默认显示俄文原文，可切换到中文译文。</p>
+      <button id="foreignBtnEmpty" type="button" class="secondary-btn" data-i18n="foreignBtn">生成外国法对照</button>
+    </div>
     <div id="foreignBody" hidden>
+      <div class="foreign-toolbar">
+        <div class="segmented" role="group" aria-label="原文或译文">
+          <button id="foreignOriginalBtn" class="seg-btn active" type="button" data-i18n="foreignOriginal">原文</button>
+          <button id="foreignTranslatedBtn" class="seg-btn" type="button" data-i18n="foreignTranslated">译文</button>
+        </div>
+        <p class="hint toolbar-note" data-i18n="foreignOriginalNote">中方要点以中文呈现，因中国法原文即为中文；俄方要点在原文版为俄文、译文版为中文。</p>
+      </div>
+      <p id="foreignDisclaimer" class="disclaimer"></p>
+      <p id="foreignNote" class="hint" hidden></p>
       <p id="foreignSummary" class="summary"></p>
       <div class="foreign-grid">
         <div class="law-col china-col">
@@ -115,18 +174,41 @@
           <ul id="russiaList" class="points"></ul>
         </div>
       </div>
-      <h3 data-i18n="foreignCommon">共同点</h3>
+      <h3 class="sub-title" data-i18n="foreignCommon">共同点</h3>
       <ul id="foreignCommonList" class="points"></ul>
-      <h3 data-i18n="foreignDiff">差异</h3>
+      <h3 class="sub-title" data-i18n="foreignDiff">差异</h3>
       <ul id="foreignDiffList" class="points"></ul>
-      <h3 data-i18n="foreignSources">来源与核对</h3>
+      <h3 class="sub-title" data-i18n="foreignSources">来源与核对</h3>
       <ul id="foreignSourceList" class="source-list"></ul>
       <p class="hint" data-i18n="foreignFooter">说明：外国法查明中心提供委托制查明服务，无公开数据库；本栏目数据来自上方公开来源，不连接任何查明中心。</p>
+      <div class="action-row">
+        <button id="foreignBtn" type="button" class="secondary-btn" data-i18n="foreignBtn">重新生成外国法对照</button>
+        <span id="foreignStatus" class="status" role="status"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 证据与支撑：层级低于主线，视觉降调，可折叠 -->
+  <section class="card evidence" id="evidenceStage" aria-labelledby="evidenceStageTitle">
+    <header class="stage-head evidence-head">
+      <span class="stage-num evidence-num" aria-hidden="true">证</span>
+      <div class="stage-head-text">
+        <h2 id="evidenceStageTitle" data-i18n="evidenceTitle">证据与支撑</h2>
+        <p class="stage-desc" data-i18n="evidenceDesc">支撑对比结论的法条与相关研究，供核对，不参与主线叙事。</p>
+      </div>
+      <button id="evidenceToggle" type="button" class="text-btn" aria-expanded="true" data-i18n="collapse">收起</button>
+    </header>
+    <div id="evidenceBody">
+      <h3 class="sub-title evidence-sub" data-i18n="provisionsTitle">检索到的法条</h3>
+      <ul id="provisionsList" class="points evidence-list"></ul>
+      <h3 class="sub-title evidence-sub" data-i18n="relatedTitle">相关研究</h3>
+      <ul id="relatedList" class="points evidence-list"></ul>
     </div>
   </section>
 
   <footer class="foot">
-    <span data-i18n="foot">赛道：AI × 知识与探索 · 知乎黑客松 S3 湾区共创季 · 每个结论都带溯源链接回知乎原文</span>
+    <span data-i18n="foot">赛道：AI × 知识与探索 · 知乎黑客松 S3 湾区共创季 · 每个结论都带溯源链接回知乎原文</span><br>
+    <button id="printBtn" type="button" class="print-btn" data-i18n="printBtn">打印本页对照（A4）</button>
   </footer>
 </main>
 

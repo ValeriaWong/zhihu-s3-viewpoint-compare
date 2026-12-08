@@ -16,8 +16,8 @@ const I18N = {
     searchBtn: '搜索知乎问答',
     searchHint: '知乎内容以中文为主；提问可用中文、英文或俄文，对比结果按上方选择的语言呈现。',
     answersTitle: '同一问题下的多条回答摘要',
-    selectAnswers: '勾选要参与对比的回答，点击生成观点对比。',
-    compareBtn: '生成观点对比',
+    selectAnswers: '勾选要参与对比的回答，点击重新生成观点对比；自动流程已按前 5 条生成过一次。',
+    compareBtn: '重新生成观点对比',
     compareTitle: '观点对比',
     consensus: '共识',
     divergence: '分歧',
@@ -64,11 +64,11 @@ const I18N = {
     provisionOriginal: '原文',
     provisionTranslated: '译文',
     noChineseTranslation: '暂无中文译文',
-    autoFlowTitle: '自动流程',
-    stepSearch: '搜索',
-    stepAnswers: '加载回答',
-    stepCompare: '生成观点对比',
-    stepForeign: '生成外国法对照',
+    stepSearch: '提问',
+    stepAnswers: '回答',
+    stepCompare: '对比',
+    stepForeign: '外国法对照',
+    stepPending: '待开始',
     stepRunning: '进行中…',
     stepDone: '完成',
     stepFailed: '失败',
@@ -81,6 +81,27 @@ const I18N = {
     none: '无',
     fallbackNote: '上游响应较慢，已改用快速模型完成本次生成。',
     badFormat: '生成结果格式异常，请重试。',
+    stepSearchTitle: '提问',
+    stepSearchDesc: '问一个法律问题，自动跑完搜索、对比与外国法对照。',
+    stepAnswersTitle: '知乎回答',
+    stepAnswersDesc: '相关问题与同一问题下的多条回答摘要。',
+    stepCompareDesc: '多方回答的共识与分歧，每条结论都可溯源回知乎原文。',
+    mainResultTag: '主线结果',
+    foreignBtnAgain: '重新生成外国法对照',
+    evidenceTitle: '证据与支撑',
+    evidenceDesc: '支撑对比结论的法条与相关研究，供核对，不参与主线叙事。',
+    collapse: '收起',
+    expand: '展开',
+    emptyResultsTitle: '还没有搜索结果',
+    emptyResultsDesc: '在上方输入法律问题并搜索，相关知乎问答会出现在这里。',
+    emptyCompareTitle: '对比尚未生成',
+    emptyCompareDesc: '搜索后将自动生成观点对比；也可以在回答列表里勾选回答后手动生成。',
+    emptyForeignTitle: '外国法对照尚未生成',
+    emptyForeignDesc: '观点对比完成后将自动生成；也可以点下方按钮手动生成。默认显示俄文原文，可切换到中文译文。',
+    noProvisions: '暂无相关法条',
+    traceHint: '点 [n] 打开知乎原文，同时在上方回答列表中标亮该条来源。',
+    printBtn: '打印本页对照（A4）',
+    resultsFound: '共找到 N 条相关结果',
     foot: '赛道：AI × 知识与探索 · 知乎黑客松 S3 湾区共创季 · 每个结论都带溯源链接回知乎原文',
   },
   en: {
@@ -95,8 +116,8 @@ const I18N = {
     searchBtn: 'Search Zhihu Q&A',
     searchHint: 'Zhihu content is mainly Chinese; ask in Chinese, English or Russian. The comparison is shown in the language above.',
     answersTitle: 'Answer summaries under the same question',
-    selectAnswers: 'Tick the answers to compare, then generate the comparison.',
-    compareBtn: 'Generate viewpoint comparison',
+    selectAnswers: 'Tick the answers to compare, then regenerate; the auto flow already generated once from the first 5.',
+    compareBtn: 'Regenerate comparison',
     compareTitle: 'Viewpoint comparison',
     consensus: 'Consensus',
     divergence: 'Divergence',
@@ -143,11 +164,11 @@ const I18N = {
     provisionOriginal: 'Original',
     provisionTranslated: 'Translation',
     noChineseTranslation: 'No Chinese translation yet',
-    autoFlowTitle: 'Auto flow',
-    stepSearch: 'Search',
-    stepAnswers: 'Load answers',
-    stepCompare: 'Generate comparison',
-    stepForeign: 'Generate foreign-law comparison',
+    stepSearch: 'Ask',
+    stepAnswers: 'Answers',
+    stepCompare: 'Compare',
+    stepForeign: 'Foreign law',
+    stepPending: 'Pending',
     stepRunning: 'Running…',
     stepDone: 'Done',
     stepFailed: 'Failed',
@@ -160,6 +181,27 @@ const I18N = {
     none: 'n/a',
     fallbackNote: 'The upstream response was slow, so this result was generated with the fast model instead.',
     badFormat: 'The generated result was malformed; please retry.',
+    stepSearchTitle: 'Ask',
+    stepSearchDesc: 'Ask a legal question; search, comparison and foreign-law comparison run automatically.',
+    stepAnswersTitle: 'Zhihu answers',
+    stepAnswersDesc: 'Related questions and answer summaries under the same question.',
+    stepCompareDesc: 'Consensus and divergence across answers; every claim links back to its Zhihu source.',
+    mainResultTag: 'Main result',
+    foreignBtnAgain: 'Regenerate foreign-law comparison',
+    evidenceTitle: 'Evidence & support',
+    evidenceDesc: 'Provisions and related research behind the comparison, for verification; not part of the main narrative.',
+    collapse: 'Collapse',
+    expand: 'Expand',
+    emptyResultsTitle: 'No search results yet',
+    emptyResultsDesc: 'Ask a legal question above; related Zhihu Q&A will appear here.',
+    emptyCompareTitle: 'Comparison not generated yet',
+    emptyCompareDesc: 'It is generated automatically after a search; you can also tick answers below and generate it manually.',
+    emptyForeignTitle: 'Foreign-law comparison not generated yet',
+    emptyForeignDesc: 'It is generated automatically after the comparison; you can also generate it with the button below. The Russian original is shown by default; switch to the Chinese translation anytime.',
+    noProvisions: 'No related provisions yet',
+    traceHint: 'Click [n] to open the Zhihu source; the matching answer is highlighted in the list above.',
+    printBtn: 'Print this comparison (A4)',
+    resultsFound: 'N related results found',
     foot: 'Track: AI x Knowledge & Exploration · Zhihu Hackathon S3 Bay Area Co-creation · every conclusion links back to its Zhihu source',
   },
   ru: {
@@ -174,8 +216,8 @@ const I18N = {
     searchBtn: 'Искать на Zhihu',
     searchHint: 'Контент Zhihu в основном на китайском; спрашивайте на китайском, английском или русском. Сравнение показывается на выбранном выше языке.',
     answersTitle: 'Краткие ответы на один вопрос',
-    selectAnswers: 'Отметьте ответы для сравнения и нажмите «Сравнить позиции».',
-    compareBtn: 'Сравнить позиции',
+    selectAnswers: 'Отметьте ответы для сравнения и нажмите «Сравнить заново»; авто-процесс уже сравнил первые 5 ответов.',
+    compareBtn: 'Сравнить заново',
     compareTitle: 'Сравнение позиций',
     consensus: 'Консенсус',
     divergence: 'Разногласия',
@@ -222,11 +264,11 @@ const I18N = {
     provisionOriginal: 'Оригинал',
     provisionTranslated: 'Перевод',
     noChineseTranslation: 'Китайского перевода пока нет',
-    autoFlowTitle: 'Авто-процесс',
-    stepSearch: 'Поиск',
-    stepAnswers: 'Загрузка ответов',
-    stepCompare: 'Сравнение позиций',
-    stepForeign: 'Сравнение с иностранным правом',
+    stepSearch: 'Вопрос',
+    stepAnswers: 'Ответы',
+    stepCompare: 'Сравнение',
+    stepForeign: 'Иностранное право',
+    stepPending: 'Не начат',
     stepRunning: 'Выполняется…',
     stepDone: 'Готово',
     stepFailed: 'Ошибка',
@@ -239,6 +281,27 @@ const I18N = {
     none: 'нет',
     fallbackNote: 'Ответ внешнего сервиса был медленным, поэтому результат сгенерирован быстрой моделью.',
     badFormat: 'Результат сгенерирован с ошибкой формата; повторите попытку.',
+    stepSearchTitle: 'Вопрос',
+    stepSearchDesc: 'Задайте правовой вопрос — поиск, сравнение и сравнение с иностранным правом запустятся автоматически.',
+    stepAnswersTitle: 'Ответы на Zhihu',
+    stepAnswersDesc: 'Похожие вопросы и краткие ответы на один вопрос.',
+    stepCompareDesc: 'Консенсус и разногласия между ответами; каждый вывод ссылается на источник на Zhihu.',
+    mainResultTag: 'Главный результат',
+    foreignBtnAgain: 'Сравнить заново',
+    evidenceTitle: 'Доказательства и источники',
+    evidenceDesc: 'Нормы и связанные исследования, подтверждающие сравнение; для проверки, вне основной линии.',
+    collapse: 'Свернуть',
+    expand: 'Развернуть',
+    emptyResultsTitle: 'Результатов пока нет',
+    emptyResultsDesc: 'Задайте правовой вопрос выше; похожие вопросы и ответы на Zhihu появятся здесь.',
+    emptyCompareTitle: 'Сравнение ещё не создано',
+    emptyCompareDesc: 'Оно создаётся автоматически после поиска; можно также отметить ответы ниже и создать его вручную.',
+    emptyForeignTitle: 'Сравнение с иностранным правом ещё не создано',
+    emptyForeignDesc: 'Оно создаётся автоматически после сравнения позиций; можно также нажать кнопку ниже. По умолчанию показан русский оригинал, перевод — переключателем.',
+    noProvisions: 'Подходящих норм пока нет',
+    traceHint: 'Нажмите [n], чтобы открыть источник на Zhihu; соответствующий ответ подсветится в списке выше.',
+    printBtn: 'Печать сравнения (А4)',
+    resultsFound: 'Найдено результатов: N',
     foot: 'Трек: ИИ × знания и исследования · Хакатон Zhihu S3, Большой залив · каждый вывод ссылается на источник на Zhihu',
   },
 };
@@ -267,8 +330,10 @@ const state = {
   // original for Russian provisions; Chinese provisions have no translation).
   foreignLang: 'original',
   lastForeign: null,
+  lastCompare: null,
   lastCompareFallback: false,
   provisionLang: {},
+  evidenceOpen: true,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -284,8 +349,14 @@ function applyI18n() {
   document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : state.lang;
 }
 
+// Render guard: only real strings reach the DOM. Anything else (object,
+// number, null) becomes an empty string — a malformed payload can never
+// surface as raw JSON or "[object Object]".
+const str = (v) => (typeof v === 'string' ? v : '');
+const arr = (v) => (Array.isArray(v) ? v : []);
+
 function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  return str(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 // A summary that is really a JSON blob (raw model output) must never be
@@ -316,6 +387,8 @@ function resetForeignView() {
   const el = $('foreignStatus');
   if (el) el.textContent = '';
   clearForeignDom();
+  if ($('foreignEmpty')) $('foreignEmpty').hidden = false;
+  if ($('foreignBtn')) $('foreignBtn').textContent = t('foreignBtn');
 }
 
 function resetCompareView() {
@@ -323,9 +396,11 @@ function resetCompareView() {
   const setHtml = (id) => { const el = $(id); if (el) el.innerHTML = ''; };
   setText('compareSummary', '');
   setText('compareStatus', '');
-  ['consensusList', 'divergenceList', 'provisionsList', 'relatedList'].forEach(setHtml);
-  if ($('provisionsBlock')) $('provisionsBlock').hidden = true;
-  if ($('relatedBlock')) $('relatedBlock').hidden = true;
+  ['consensusList', 'divergenceList'].forEach(setHtml);
+  if ($('compareEmpty')) $('compareEmpty').hidden = false;
+  if ($('compareBody')) $('compareBody').hidden = true;
+  // Evidence lists are left alone here: doSearch / openQuestion re-run
+  // retrieval and re-render them for the new question.
 }
 
 function avatarLetter(name) {
@@ -542,14 +617,17 @@ async function doSearch() {
   state.autoRunId += 1;
   state.auto.running = false;
   state.auto.failedStep = null;
+  state.auto.steps = {};
   setAutoButtonsDisabled(false);
-  hideAutoRetry();
+  renderSteps();
   state.question = query;
   $('searchStatus').textContent = t('loading');
   $('results').innerHTML = '';
-  $('answersCard').hidden = true;
-  $('compareCard').hidden = true;
-  $('foreignCard').hidden = true;
+  $('resultsEmpty').hidden = true;
+  $('resultsBody').hidden = true;
+  $('answersWrap').hidden = true;
+  if ($('resultsCount')) $('resultsCount').hidden = true;
+  setStep('search', 'running');
   resetCompareView();
   resetForeignView();
   try {
@@ -560,11 +638,20 @@ async function doSearch() {
     const items = data.items || [];
     state.resultsRaw = items;
     state.results = sortedResults();
+    if ($('resultsCount')) {
+      $('resultsCount').hidden = items.length === 0;
+      $('resultsCount').textContent = t('resultsFound').replace('N', String(items.length));
+    }
+    $('resultsBody').hidden = false;
+    $('resultsEmpty').hidden = true;
     renderResults();
     updateSortNote();
     await loadKbData();
     state.retrievedProvisions = retrieveProvisions(query);
     state.matchedPapers = retrievePapers(query);
+    renderProvisions();
+    renderRelated();
+    setStep('search', 'done');
     if (items.length === 0) {
       $('results').innerHTML = `<p class="empty">${esc(t('noResults'))}</p>`;
       return;
@@ -572,7 +659,7 @@ async function doSearch() {
     // Auto flow: search -> answers -> compare -> foreign-compare, no clicks.
     runAutoFlow('answers');
   } catch (e) {
-    $('searchStatus').textContent = `${t('error')}: ${esc(e.message)}`;
+    autoFail('search', `${t('error')}: ${e.message}`);
   }
 }
 
@@ -591,16 +678,15 @@ async function openQuestion(idx, opts = {}) {
     state.autoRunId += 1;
     state.auto.running = false;
     setAutoButtonsDisabled(false);
-    hideAutoRetry();
+    renderSteps();
   }
   const qurl = opts.questionUrl || deriveQuestionUrl(item.url) || item.url;
   state.questionUrl = qurl;
   state.question = item.title || state.question;
   $('compareStatus').textContent = t('loading');
   $('answers').innerHTML = '';
-  $('answersCard').hidden = false;
-  $('compareCard').hidden = true;
-  $('foreignCard').hidden = true;
+  $('answersWrap').hidden = false;
+  document.querySelectorAll('.result').forEach((el) => el.classList.toggle('active', parseInt(el.dataset.idx, 10) === idx));
   resetCompareView();
   resetForeignView();
   try {
@@ -616,8 +702,28 @@ async function openQuestion(idx, opts = {}) {
       $('answers').innerHTML = `<p class="empty">${esc(t('noResults'))}</p>`;
       return false;
     }
-    $('answers').innerHTML = items.map((a, i) => `
-      <label class="answer">
+    renderAnswers();
+    // Evidence belongs to the current question: re-run retrieval so the
+    // provisions/papers shown match the opened question, not the last search.
+    state.retrievedProvisions = retrieveProvisions(state.question);
+    state.matchedPapers = retrievePapers(state.question);
+    renderProvisions();
+    renderRelated();
+    return true;
+  } catch (e) {
+    $('compareStatus').textContent = `${t('error')}: ${esc(e.message)}`;
+    return false;
+  }
+}
+
+function renderAnswers() {
+  const items = state.answers;
+  if (!items || items.length === 0) {
+    $('answers').innerHTML = `<p class="empty">${esc(t('noResults'))}</p>`;
+    return;
+  }
+  $('answers').innerHTML = items.map((a, i) => `
+      <label class="answer" data-url="${esc(a.url)}">
         <input type="checkbox" data-idx="${i}" checked>
         <span class="answer-body">
           <span class="answer-top"><span class="origin-label">${esc(t('originLabel'))}</span>${stanceBadge(a.stance)}</span>
@@ -625,18 +731,13 @@ async function openQuestion(idx, opts = {}) {
           <span class="meta"><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.url)}</a></span>
         </span>
       </label>`).join('');
-    document.querySelectorAll('#answers input[type=checkbox]').forEach((cb) => {
-      cb.addEventListener('change', () => {
-        const i = parseInt(cb.dataset.idx, 10);
-        if (cb.checked) state.selected.add(i);
-        else state.selected.delete(i);
-      });
+  document.querySelectorAll('#answers input[type=checkbox]').forEach((cb) => {
+    cb.addEventListener('change', () => {
+      const i = parseInt(cb.dataset.idx, 10);
+      if (cb.checked) state.selected.add(i);
+      else state.selected.delete(i);
     });
-    return true;
-  } catch (e) {
-    $('compareStatus').textContent = `${t('error')}: ${esc(e.message)}`;
-    return false;
-  }
+  });
 }
 
 function stanceBadge(stance) {
@@ -652,9 +753,10 @@ function renderPoints(listEl, items) {
   }
   listEl.innerHTML = items.map((it) => {
     const links = (it.sources || []).map((u, i) =>
-      `<a href="${esc(u)}" target="_blank" rel="noopener">[${i + 1}]</a>`).join(' ');
+      `<a class="src-link" data-src="${esc(u)}" href="${esc(u)}" target="_blank" rel="noopener">[${i + 1}]</a>`).join(' ');
     return `<li><p>${esc(it.text)}</p><p class="meta">${esc(t('sources'))}: ${links || '—'}</p></li>`;
   }).join('');
+  bindTraceLinks(listEl);
 }
 
 function renderLawPoints(listEl, items) {
@@ -664,9 +766,24 @@ function renderLawPoints(listEl, items) {
   }
   listEl.innerHTML = items.map((it) => {
     const links = (it.sources || []).map((u, i) =>
-      `<a href="${esc(u)}" target="_blank" rel="noopener">[${i + 1}]</a>`).join(' ');
+      `<a class="src-link" data-src="${esc(u)}" href="${esc(u)}" target="_blank" rel="noopener">[${i + 1}]</a>`).join(' ');
     return `<li><p>${it.provision ? `<strong>${esc(it.provision)}</strong> — ` : ''}${esc(it.text)}</p><p class="meta">${esc(t('sources'))}: ${links || '—'}</p></li>`;
   }).join('');
+  bindTraceLinks(listEl);
+}
+
+// 溯源标亮（奇川“每项可追溯”的交互落点）：点 [n] 打开原文的同时，
+// 上方回答列表里对应的回答卡片被标亮。链接本身仍正常打开原文新页。
+function bindTraceLinks(rootEl) {
+  if (!rootEl || !rootEl.querySelectorAll) return;
+  rootEl.querySelectorAll('a.src-link').forEach((a) => {
+    a.addEventListener('click', () => markTraced([a.dataset.src]));
+  });
+}
+function markTraced(urls) {
+  document.querySelectorAll('#answers .answer').forEach((el) => {
+    if (arr(urls).some((u) => u && el.dataset && el.dataset.url === u)) el.classList.add('traced');
+  });
 }
 
 function provisionsPayload() {
@@ -690,12 +807,11 @@ function provisionDisplayText(p) {
 }
 
 function renderProvisions() {
-  const block = $('provisionsBlock');
   const list = $('provisionsList');
-  if (!block || !list) return;
+  if (!list) return;
   const items = state.retrievedProvisions || [];
   if (items.length === 0) {
-    block.hidden = true;
+    list.innerHTML = `<li class="empty">${esc(t('noProvisions'))}</li>`;
     return;
   }
   list.innerHTML = items.map((p) => {
@@ -718,27 +834,24 @@ function renderProvisions() {
       renderProvisions();
     });
   });
-  block.hidden = false;
 }
 
 function renderRelated() {
-  const block = $('relatedBlock');
   const list = $('relatedList');
-  if (!block || !list) return;
+  if (!list) return;
   const items = state.matchedPapers || [];
   if (items.length === 0) {
     list.innerHTML = `<li class="empty">${esc(t('noRelated'))}</li>`;
-  } else {
-    list.innerHTML = items.map((p) => {
-      const authors = (p.authors && p.authors.length) ? p.authors.slice(0, 3).join(', ') : t('none');
-      const meta = [authors, p.year || t('none'), p.venue || t('none')].join(' · ');
-      const title = p.link
-        ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.title)}</a>`
-        : esc(p.title);
-      return `<li><p>${title}</p><p class="meta">${esc(meta)}</p><p>${esc(p.relevance)}</p></li>`;
-    }).join('');
+    return;
   }
-  block.hidden = false;
+  list.innerHTML = items.map((p) => {
+    const authors = (p.authors && p.authors.length) ? p.authors.slice(0, 3).join(', ') : t('none');
+    const meta = [authors, p.year || t('none'), p.venue || t('none')].join(' · ');
+    const title = p.link
+      ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.title)}</a>`
+      : esc(p.title);
+    return `<li><p>${title}</p><p class="meta">${esc(meta)}</p><p>${esc(p.relevance)}</p></li>`;
+  }).join('');
 }
 
 async function doCompare(opts = {}) {
@@ -747,7 +860,6 @@ async function doCompare(opts = {}) {
     return false;
   }
   $('compareStatus').textContent = t('loading');
-  $('compareCard').hidden = true;
   resetCompareView();
   resetForeignView();
   const answers = [...state.selected].sort((a, b) => a - b).map((i) => state.answers[i]);
@@ -767,6 +879,7 @@ async function doCompare(opts = {}) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || data.error || res.status);
     $('compareStatus').textContent = data.degraded ? t('degraded') : '';
+    state.lastCompare = data;
     state.lastCompareFallback = data.fallback === true;
     renderFallbackNotes();
     $('compareSummary').textContent = data.summary || '';
@@ -774,12 +887,11 @@ async function doCompare(opts = {}) {
     renderPoints($('divergenceList'), data.divergence);
     renderProvisions();
     renderRelated();
-    $('compareCard').hidden = false;
-    $('foreignCard').hidden = false;
+    $('compareEmpty').hidden = true;
+    $('compareBody').hidden = false;
+    $('foreignEmpty').hidden = false;
     $('foreignBody').hidden = true;
-    $('foreignDisclaimer').hidden = true;
-    $('foreignNote').hidden = true;
-    if (!opts.auto) $('compareCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!opts.auto) $('compareStage').scrollIntoView({ behavior: 'smooth', block: 'start' });
     return true;
   } catch (e) {
     $('compareStatus').textContent = `${t('error')}: ${esc(e.message)}`;
@@ -806,9 +918,10 @@ function renderForeignRussia(listEl, items) {
   }
   listEl.innerHTML = items.map((it) => {
     const links = (it.sources || []).map((u, i) =>
-      `<a href="${esc(u)}" target="_blank" rel="noopener">[${i + 1}]</a>`).join(' ');
+      `<a class="src-link" data-src="${esc(u)}" href="${esc(u)}" target="_blank" rel="noopener">[${i + 1}]</a>`).join(' ');
     return `<li><p>${it.provision ? `<strong>${esc(it.provision)}</strong> — ` : ''}${esc(foreignRuText(it))}</p><p class="meta">${esc(t('sources'))}: ${links || '—'}</p></li>`;
   }).join('');
+  bindTraceLinks(listEl);
 }
 
 function renderForeign() {
@@ -818,6 +931,7 @@ function renderForeign() {
   // looks like JSON source, treat the generation as failed instead.
   if (looksLikeJson(data.summary)) {
     clearForeignDom();
+    if ($('foreignEmpty')) $('foreignEmpty').hidden = false;
     $('foreignStatus').textContent = `${t('error')}: ${t('badFormat')}`;
     return;
   }
@@ -888,8 +1002,11 @@ async function doForeign(opts = {}) {
     if (!res.ok) throw new Error(data.detail || data.error || res.status);
     if (looksLikeJson(data.summary)) throw new Error(t('badFormat'));
     state.lastForeign = data;
+    $('foreignEmpty').hidden = true;
+    $('foreignBody').hidden = false;
+    $('foreignBtn').textContent = t('foreignBtnAgain');
     renderForeign();
-    if (!opts.auto) $('foreignCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!opts.auto) $('foreignStage').scrollIntoView({ behavior: 'smooth', block: 'start' });
     return true;
   } catch (e) {
     $('foreignStatus').textContent = `${t('error')}: ${esc(e.message)}`;
@@ -897,11 +1014,67 @@ async function doForeign(opts = {}) {
   }
 }
 
-// ---- Auto flow: search -> answers -> compare -> foreign-compare ----
-// One run at a time; a newer search or a manual open cancels the old chain
-// via state.autoRunId. A failed step stops the chain with a clear error and
-// a manual retry button; the chain never retries by itself.
+// ---- Step rail (the main line, always visible) ----
+// Replaces the old auto-flow panel that lived inside the search card: the
+// four steps are now a sticky rail at the top, with live status per step.
+// A failed step stops the chain with a clear error and a manual retry
+// button; the chain never retries by itself.
 const AUTO_STEPS = ['search', 'answers', 'compare', 'foreign'];
+
+function stepLabel(s) {
+  return { search: 'stepSearch', answers: 'stepAnswers', compare: 'stepCompare', foreign: 'stepForeign' }[s] || s;
+}
+
+function renderSteps() {
+  const list = $('stepRail');
+  if (!list) return;
+  list.innerHTML = AUTO_STEPS.map((s) => {
+    const st = state.auto.steps[s] || 'pending';
+    const idx = AUTO_STEPS.indexOf(s) + 1;
+    const stateKey = st === 'running' ? 'stepRunning' : st === 'done' ? 'stepDone' : st === 'failed' ? 'stepFailed' : 'stepPending';
+    const done = st === 'done';
+    const target = { search: 'searchStage', answers: 'resultsStage', compare: 'compareStage', foreign: 'foreignStage' }[s];
+    return '<li class="step ' + st + (done ? ' clickable' : '') + '" data-step="' + s + '" data-target="' + target + '">'
+      + '<span class="step-dot">' + (done ? '✓' : idx) + '</span>'
+      + '<span class="step-name">' + esc(t(stepLabel(s))) + '</span>'
+      + '<span class="step-state">' + esc(t(stateKey)) + '</span></li>';
+  }).join('');
+  list.querySelectorAll('.step.clickable').forEach((li) => {
+    li.addEventListener('click', () => {
+      const target = $(li.dataset.target);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+  const retry = $('stepRetryBtn');
+  if (retry) retry.hidden = !state.auto.failedStep;
+}
+
+function setStep(step, st) {
+  state.auto.steps[step] = st;
+  renderSteps();
+}
+
+function setAutoButtonsDisabled(disabled) {
+  const c = $('compareBtn');
+  const f = $('foreignBtn');
+  const fe = $('foreignBtnEmpty');
+  const s = $('searchBtn');
+  if (c) c.disabled = disabled;
+  if (f) f.disabled = disabled;
+  if (fe) fe.disabled = disabled;
+  if (s) s.disabled = disabled;
+}
+
+function autoFail(step, msg) {
+  // Set failedStep BEFORE setStep: renderSteps() reads it to decide whether
+  // the retry button is visible.
+  state.auto.failedStep = step;
+  state.auto.running = false;
+  setStep(step, 'failed');
+  const el = $('searchStatus');
+  if (el) el.textContent = msg;
+  setAutoButtonsDisabled(false);
+}
 
 function pickAutoCandidates() {
   // Prefer items whose contentType is a question; otherwise any item whose
@@ -917,64 +1090,13 @@ function pickAutoCandidates() {
   return ordered.slice(0, 3);
 }
 
-function renderAutoSteps() {
-  const list = $('autoSteps');
-  if (!list) return;
-  list.innerHTML = AUTO_STEPS.map((s) => {
-    const st = state.auto.steps[s] || 'pending';
-    const label = st === 'running' ? t('stepRunning') : st === 'done' ? t('stepDone') : st === 'failed' ? t('stepFailed') : '';
-    const key = 'step' + s[0].toUpperCase() + s.slice(1);
-    return `<li data-step="${s}" class="auto-step ${st}"><span class="step-name">${esc(t(key))}</span><span class="step-state">${esc(label)}</span></li>`;
-  }).join('');
-}
-
-function setAutoStep(step, st) {
-  state.auto.steps[step] = st;
-  renderAutoSteps();
-}
-
-function showAutoError(msg) {
-  const el = $('autoError');
-  if (!el) return;
-  el.textContent = msg;
-  el.hidden = !msg;
-}
-
-function hideAutoRetry() {
-  const btn = $('autoRetryBtn');
-  if (btn) btn.hidden = true;
-}
-
-function showAutoRetry() {
-  const btn = $('autoRetryBtn');
-  if (btn) btn.hidden = false;
-}
-
-function setAutoButtonsDisabled(disabled) {
-  const c = $('compareBtn');
-  const f = $('foreignBtn');
-  if (c) c.disabled = disabled;
-  if (f) f.disabled = disabled;
-}
-
-function autoFail(step, msg) {
-  setAutoStep(step, 'failed');
-  showAutoError(msg);
-  showAutoRetry();
-  state.auto.running = false;
-  state.auto.failedStep = step;
-  setAutoButtonsDisabled(false);
-}
-
 async function runAutoFlow(fromStep) {
   const runId = ++state.autoRunId;
   const stale = () => runId !== state.autoRunId;
   const start = fromStep || 'answers';
   state.auto.running = true;
   state.auto.failedStep = null;
-  hideAutoRetry();
-  showAutoError('');
-  $('autoFlow').hidden = false;
+  renderSteps();
   if (start === 'answers') {
     state.auto.steps = { search: 'done' };
     state.auto.candidates = pickAutoCandidates();
@@ -984,11 +1106,11 @@ async function runAutoFlow(fromStep) {
       return;
     }
   }
-  renderAutoSteps();
+  renderSteps();
   setAutoButtonsDisabled(true);
 
   if (start === 'answers') {
-    setAutoStep('answers', 'running');
+    setStep('answers', 'running');
     let ok = false;
     while (state.auto.tryIdx < state.auto.candidates.length) {
       const cand = state.auto.candidates[state.auto.tryIdx];
@@ -1002,11 +1124,11 @@ async function runAutoFlow(fromStep) {
       autoFail('answers', t('noUsableAnswers'));
       return;
     }
-    setAutoStep('answers', 'done');
+    setStep('answers', 'done');
   }
 
   if (start === 'answers' || start === 'compare') {
-    setAutoStep('compare', 'running');
+    setStep('compare', 'running');
     // Auto-select at most the first 5 answers for the comparison.
     state.selected = new Set(state.answers.slice(0, 5).map((_, i) => i));
     document.querySelectorAll('#answers input[type=checkbox]').forEach((cb) => {
@@ -1018,51 +1140,119 @@ async function runAutoFlow(fromStep) {
       autoFail('compare', $('compareStatus').textContent || t('error'));
       return;
     }
-    setAutoStep('compare', 'done');
+    setStep('compare', 'done');
   }
 
   if (start === 'answers' || start === 'compare' || start === 'foreign') {
-    setAutoStep('foreign', 'running');
+    setStep('foreign', 'running');
     const ok = await doForeign({ auto: true });
     if (stale()) return;
     if (!ok) {
       autoFail('foreign', $('foreignStatus').textContent || t('error'));
       return;
     }
-    setAutoStep('foreign', 'done');
+    setStep('foreign', 'done');
   }
 
   state.auto.running = false;
   setAutoButtonsDisabled(false);
-  $('compareCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('compareStage').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+// ---- Sample chips / evidence toggle / language ----
+const SAMPLE_CHIPS = [
+  '未成年人签订的合同有效吗？',
+  '16岁可以自己签劳动合同吗？',
+  '网购商品有质量问题可以退货吗？',
+];
+
+function renderSampleChips() {
+  const box = $('sampleChips');
+  if (!box) return;
+  box.innerHTML = SAMPLE_CHIPS.map((q, i) => '<button type="button" class="chip" data-idx="' + i + '">' + esc(q) + '</button>').join('');
+  box.querySelectorAll('.chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      $('query').value = SAMPLE_CHIPS[parseInt(chip.dataset.idx, 10)];
+      doSearch();
+    });
+  });
+}
+
+function setEvidenceOpen(open) {
+  state.evidenceOpen = open;
+  const body = $('evidenceBody');
+  const btn = $('evidenceToggle');
+  if (body) body.hidden = !open;
+  if (btn) {
+    btn.textContent = t(open ? 'collapse' : 'expand');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+}
+
+// Re-render every data-driven section from cached state when the UI
+// language changes (labels via applyI18n; content from the last generation).
+function rerenderAll() {
+  applyI18n();
+  renderSteps();
+  renderSampleChips();
+  updateSortNote();
+  if ($('foreignBtn')) $('foreignBtn').textContent = state.lastForeign ? t('foreignBtnAgain') : t('foreignBtn');
+  if (state.resultsRaw.length) {
+    state.results = sortedResults();
+    renderResults();
+  }
+  if (state.answers.length) renderAnswers();
+  if (state.lastCompare) {
+    $('compareSummary').textContent = state.lastCompare.summary || '';
+    renderPoints($('consensusList'), state.lastCompare.consensus);
+    renderPoints($('divergenceList'), state.lastCompare.divergence);
+  }
+  if (state.lastForeign) renderForeign();
+  renderProvisions();
+  renderRelated();
+  renderFallbackNotes();
+  setEvidenceOpen(state.evidenceOpen);
+}
+
+// ---- Events ----
 $('searchBtn').addEventListener('click', doSearch);
 $('query').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') doSearch();
 });
 $('compareBtn').addEventListener('click', () => doCompare());
 $('foreignBtn').addEventListener('click', () => doForeign());
+$('foreignBtnEmpty').addEventListener('click', () => doForeign());
 $('sortRelevanceBtn').addEventListener('click', () => setSortMode('relevance'));
 $('sortZhihuBtn').addEventListener('click', () => setSortMode('zhihu'));
 $('sortVotesBtn').addEventListener('click', () => setSortMode('votes'));
 $('foreignOriginalBtn').addEventListener('click', () => setForeignLang('original'));
 $('foreignTranslatedBtn').addEventListener('click', () => setForeignLang('translated'));
-$('autoRetryBtn').addEventListener('click', () => {
-  if (state.auto.failedStep) runAutoFlow(state.auto.failedStep);
+$('stepRetryBtn').addEventListener('click', () => {
+  if (!state.auto.failedStep) return;
+  // A search-step failure restarts the whole search; later failures resume
+  // the chain from the failed step.
+  if (state.auto.failedStep === 'search') doSearch();
+  else runAutoFlow(state.auto.failedStep);
+});
+$('evidenceToggle').addEventListener('click', () => setEvidenceOpen(!state.evidenceOpen));
+$('printBtn').addEventListener('click', () => {
+  if (typeof window !== 'undefined' && window.print) window.print();
 });
 $('lang').addEventListener('change', (e) => {
   state.lang = e.target.value;
-  applyI18n();
-  renderAutoSteps();
-  updateSortNote();
-  renderFallbackNotes();
+  rerenderAll();
   loadStatus();
 });
 $('model').addEventListener('change', () => {});
 
+// ---- Init ----
 applyI18n();
 loadStatus();
+renderSteps();
+renderSampleChips();
+renderProvisions();
+renderRelated();
+setEvidenceOpen(true);
 // KB data files (legal-provisions.json 11MB + sag-papers.json 5MB) are NOT
 // loaded at startup: they are fetched lazily on the first search
 // (doSearch awaits loadKbData before retrieval), so the homepage stays fast.
