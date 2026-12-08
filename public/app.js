@@ -50,6 +50,26 @@ const I18N = {
     pickFirst: '先搜索并点一个问题，拉取它的多条回答摘要。',
     needAnswers: '请至少勾选一条回答。',
     degraded: '额度已用完，当前展示模拟数据。',
+    sortLabel: '排序',
+    sortZhihu: '知乎排序',
+    sortVotes: '按赞同数',
+    sortNoteZhihu: '当前按知乎官方排序（RankingScore）列出，本站未做二次排序。',
+    sortNoteVotes: '当前按赞同数从高到低排序，赞同数相同按 RankingScore。',
+    autoFlowTitle: '自动流程',
+    stepSearch: '搜索',
+    stepAnswers: '加载回答',
+    stepCompare: '生成观点对比',
+    stepForeign: '生成外国法对照',
+    stepRunning: '进行中…',
+    stepDone: '完成',
+    stepFailed: '失败',
+    autoRetry: '重试',
+    noQuestionFound: '搜索结果中没有可对比的问题，换个问法试试。',
+    noUsableAnswers: '尝试过的问题都没有回答，换个问法试试。',
+    provisionsTitle: '检索到的法条',
+    relatedTitle: '相关研究',
+    noRelated: '暂无相关论文',
+    none: '无',
     foot: '赛道：AI × 知识与探索 · 知乎黑客松 S3 湾区共创季 · 每个结论都带溯源链接回知乎原文',
   },
   en: {
@@ -98,6 +118,26 @@ const I18N = {
     pickFirst: 'Search first, then open a question to load its answer summaries.',
     needAnswers: 'Please tick at least one answer.',
     degraded: 'Quota exhausted; showing mock data.',
+    sortLabel: 'Sort',
+    sortZhihu: 'Zhihu ranking',
+    sortVotes: 'Most upvoted',
+    sortNoteZhihu: 'Currently in Zhihu’s official order (RankingScore); no re-ranking applied.',
+    sortNoteVotes: 'Currently sorted by upvotes, highest first; ties broken by RankingScore.',
+    autoFlowTitle: 'Auto flow',
+    stepSearch: 'Search',
+    stepAnswers: 'Load answers',
+    stepCompare: 'Generate comparison',
+    stepForeign: 'Generate foreign-law comparison',
+    stepRunning: 'Running…',
+    stepDone: 'Done',
+    stepFailed: 'Failed',
+    autoRetry: 'Retry',
+    noQuestionFound: 'No comparable question in the results; try a different phrasing.',
+    noUsableAnswers: 'None of the tried questions had answers; try a different phrasing.',
+    provisionsTitle: 'Retrieved provisions',
+    relatedTitle: 'Related research',
+    noRelated: 'No related papers yet',
+    none: 'n/a',
     foot: 'Track: AI x Knowledge & Exploration · Zhihu Hackathon S3 Bay Area Co-creation · every conclusion links back to its Zhihu source',
   },
   ru: {
@@ -146,6 +186,26 @@ const I18N = {
     pickFirst: 'Сначала выполните поиск и откройте вопрос, чтобы загрузить краткие ответы.',
     needAnswers: 'Отметьте хотя бы один ответ.',
     degraded: 'Квота исчерпана; показаны демонстрационные данные.',
+    sortLabel: 'Сортировка',
+    sortZhihu: 'Рейтинг Zhihu',
+    sortVotes: 'По голосам',
+    sortNoteZhihu: 'Сейчас в официальном порядке Zhihu (RankingScore), без дополнительной сортировки.',
+    sortNoteVotes: 'Сейчас по числу голосов, по убыванию; при равенстве — по RankingScore.',
+    autoFlowTitle: 'Авто-процесс',
+    stepSearch: 'Поиск',
+    stepAnswers: 'Загрузка ответов',
+    stepCompare: 'Сравнение позиций',
+    stepForeign: 'Сравнение с иностранным правом',
+    stepRunning: 'Выполняется…',
+    stepDone: 'Готово',
+    stepFailed: 'Ошибка',
+    autoRetry: 'Повторить',
+    noQuestionFound: 'В результатах нет вопроса для сравнения; попробуйте другую формулировку.',
+    noUsableAnswers: 'У опробованных вопросов нет ответов; попробуйте другую формулировку.',
+    provisionsTitle: 'Найденные нормы',
+    relatedTitle: 'Связанные исследования',
+    noRelated: 'Подходящих работ пока нет',
+    none: 'нет',
     foot: 'Трек: ИИ × знания и исследования · Хакатон Zhihu S3, Большой залив · каждый вывод ссылается на источник на Zhihu',
   },
 };
@@ -154,10 +214,21 @@ const state = {
   lang: 'zh',
   mode: 'mock',
   results: [],
+  resultsRaw: [],
+  sortMode: 'zhihu',
   question: '',
   questionUrl: '',
   answers: [],
   selected: new Set(),
+  // Auto flow: one run at a time; a newer search/manual open cancels the old chain.
+  autoRunId: 0,
+  auto: { running: false, failedStep: null, candidates: [], tryIdx: 0, steps: {} },
+  // Built-in knowledge bases (loaded once, cached; fetch failure -> empty).
+  provisions: [],
+  papers: [],
+  kbPromise: null,
+  retrievedProvisions: [],
+  matchedPapers: [],
 };
 
 const $ = (id) => document.getElementById(id);
@@ -179,6 +250,109 @@ function esc(s) {
 
 function avatarLetter(name) {
   return esc((name || '?').trim().slice(0, 1));
+}
+
+// ---- Built-in knowledge bases (RAG provisions + SAG papers) ----
+// Loaded once from public/data/*.json; a failed load degrades to empty lists.
+function loadKbData() {
+  if (!state.kbPromise) {
+    state.kbPromise = (async () => {
+      try {
+        const res = await fetch('/data/legal-provisions.json');
+        const data = await res.json();
+        state.provisions = Array.isArray(data.provisions) ? data.provisions : [];
+      } catch (e) { state.provisions = []; }
+      try {
+        const res = await fetch('/data/sag-papers.json');
+        const data = await res.json();
+        state.papers = Array.isArray(data.papers) ? data.papers : [];
+      } catch (e) { state.papers = []; }
+    })();
+  }
+  return state.kbPromise;
+}
+
+// Simple keyword retrieval: substring match of each item's keywords against
+// the query (lowercased; works for Chinese substrings and latin words).
+// No vector library, no new dependency. Returns at most `limit` items.
+function scoreByKeywords(query, keywords) {
+  const q = (query || '').toLowerCase();
+  if (!q) return 0;
+  let score = 0;
+  for (const kw of keywords || []) {
+    if (kw && q.includes(String(kw).toLowerCase())) score += 1;
+  }
+  return score;
+}
+
+function retrieveProvisions(query) {
+  const scored = state.provisions.map((p, i) => {
+    let score = scoreByKeywords(query, p.keywords);
+    // An explicit article-number mention (e.g. "145" or "第145条") counts double.
+    const nums = String(query || '').match(/\d+/g) || [];
+    const articleNums = p.articleNum != null ? [String(p.articleNum)]
+      : (String(p.article || '').match(/\d+/g) || []);
+    if (nums.some((n) => articleNums.includes(n))) score += 2;
+    return { p, score, i };
+  }).filter((s) => s.score > 0);
+  scored.sort((a, b) => b.score - a.score || a.i - b.i);
+  // Top 4 by score, but at most 2 per jurisdiction so both sides of the
+  // China/Russia comparison have a basis; fill leftovers by overall score.
+  const out = [];
+  const perJur = {};
+  for (const s of scored) {
+    if (out.length >= 4) break;
+    const jur = s.p.jurisdiction;
+    if ((perJur[jur] || 0) >= 2) continue;
+    out.push(s.p);
+    perJur[jur] = (perJur[jur] || 0) + 1;
+  }
+  for (const s of scored) {
+    if (out.length >= 4) break;
+    if (!out.includes(s.p)) out.push(s.p);
+  }
+  return out;
+}
+
+function retrievePapers(query) {
+  const scored = state.papers.map((p, i) => {
+    const score = scoreByKeywords(query, p.keywords)
+      + scoreByKeywords(query, [p.title]);
+    return { p, score, i };
+  }).filter((s) => s.score > 0);
+  scored.sort((a, b) => b.score - a.score || a.i - b.i);
+  return scored.slice(0, 5).map((s) => s.p);
+}
+
+// ---- Sorting (frontend only; the backend returns Zhihu's order) ----
+function sortedResults() {
+  const items = state.resultsRaw.map((it, i) => ({ it, i }));
+  if (state.sortMode === 'votes') {
+    items.sort((a, b) =>
+      (b.it.voteUpCount ?? 0) - (a.it.voteUpCount ?? 0)
+      || (b.it.rankingScore ?? -1) - (a.it.rankingScore ?? -1)
+      || a.i - b.i);
+  }
+  return items.map((x) => x.it);
+}
+
+function updateSortNote() {
+  const el = $('sortNote');
+  if (!el) return;
+  el.textContent = state.sortMode === 'votes' ? t('sortNoteVotes') : t('sortNoteZhihu');
+  el.hidden = state.resultsRaw.length === 0;
+  const zh = $('sortZhihuBtn');
+  const vo = $('sortVotesBtn');
+  if (zh) zh.classList.toggle('active', state.sortMode === 'zhihu');
+  if (vo) vo.classList.toggle('active', state.sortMode === 'votes');
+}
+
+function setSortMode(mode) {
+  if (mode !== 'zhihu' && mode !== 'votes') return;
+  state.sortMode = mode;
+  state.results = sortedResults();
+  renderResults();
+  updateSortNote();
 }
 
 async function loadStatus() {
@@ -215,9 +389,40 @@ async function loadStatus() {
   }
 }
 
+function renderResults() {
+  const items = state.results;
+  if (items.length === 0) {
+    $('results').innerHTML = `<p class="empty">${esc(t('noResults'))}</p>`;
+    return;
+  }
+  $('results').innerHTML = items.map((it, i) => `
+      <article class="result" data-idx="${i}">
+        <div class="avatar">${avatarLetter(it.authorName)}</div>
+        <div class="result-body">
+          <h3><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.title)}</a></h3>
+          <p class="summary-text">${esc(it.contentText)}</p>
+          <p class="meta">${esc(it.authorName)} · ${it.voteUpCount ?? 0} ${esc(t('votes'))} · ${it.commentCount ?? 0} ${esc(t('comments'))}</p>
+          <button class="open-btn" data-idx="${i}"><span class="chev">▾</span> ${esc(t('answersTitle'))}</button>
+        </div>
+      </article>`).join('');
+  document.querySelectorAll('.open-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.open-btn').forEach((b) => b.classList.remove('open'));
+      btn.classList.add('open');
+      openQuestion(parseInt(btn.dataset.idx, 10));
+    });
+  });
+}
+
 async function doSearch() {
   const query = $('query').value.trim();
   if (!query) return;
+  // A new search cancels any running auto flow.
+  state.autoRunId += 1;
+  state.auto.running = false;
+  state.auto.failedStep = null;
+  setAutoButtonsDisabled(false);
+  hideAutoRetry();
   state.question = query;
   $('searchStatus').textContent = t('loading');
   $('results').innerHTML = '';
@@ -230,37 +435,43 @@ async function doSearch() {
     if (!res.ok) throw new Error(data.detail || data.error || res.status);
     $('searchStatus').textContent = data.degraded ? t('degraded') : '';
     const items = data.items || [];
-    state.results = items;
+    state.resultsRaw = items;
+    state.results = sortedResults();
+    renderResults();
+    updateSortNote();
+    await loadKbData();
+    state.retrievedProvisions = retrieveProvisions(query);
+    state.matchedPapers = retrievePapers(query);
     if (items.length === 0) {
       $('results').innerHTML = `<p class="empty">${esc(t('noResults'))}</p>`;
       return;
     }
-    $('results').innerHTML = items.map((it, i) => `
-      <article class="result" data-idx="${i}">
-        <div class="avatar">${avatarLetter(it.authorName)}</div>
-        <div class="result-body">
-          <h3><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.title)}</a></h3>
-          <p class="summary-text">${esc(it.contentText)}</p>
-          <p class="meta">${esc(it.authorName)} · ${it.voteUpCount ?? 0} ${esc(t('votes'))} · ${it.commentCount ?? 0} ${esc(t('comments'))}</p>
-          <button class="open-btn" data-idx="${i}"><span class="chev">▾</span> ${esc(t('answersTitle'))}</button>
-        </div>
-      </article>`).join('');
-    document.querySelectorAll('.open-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.open-btn').forEach((b) => b.classList.remove('open'));
-        btn.classList.add('open');
-        openQuestion(parseInt(btn.dataset.idx, 10));
-      });
-    });
+    // Auto flow: search -> answers -> compare -> foreign-compare, no clicks.
+    runAutoFlow('answers');
   } catch (e) {
     $('searchStatus').textContent = `${t('error')}: ${esc(e.message)}`;
   }
 }
 
-async function openQuestion(idx) {
+// Derive a bare question URL from any Zhihu URL containing /question/<id>/.
+// The answers endpoint takes a QuestionUrl; answer/article URLs are derived.
+function deriveQuestionUrl(url) {
+  const m = String(url || '').match(/\/question\/(\d+)/);
+  return m ? `https://www.zhihu.com/question/${m[1]}` : null;
+}
+
+async function openQuestion(idx, opts = {}) {
   const item = state.results[idx];
-  if (!item || !item.url) return;
-  state.questionUrl = item.url;
+  if (!item || !item.url) return false;
+  // A manual open cancels any running auto flow.
+  if (!opts.auto) {
+    state.autoRunId += 1;
+    state.auto.running = false;
+    setAutoButtonsDisabled(false);
+    hideAutoRetry();
+  }
+  const qurl = opts.questionUrl || deriveQuestionUrl(item.url) || item.url;
+  state.questionUrl = qurl;
   state.question = item.title || state.question;
   $('compareStatus').textContent = t('loading');
   $('answers').innerHTML = '';
@@ -268,7 +479,7 @@ async function openQuestion(idx) {
   $('compareCard').hidden = true;
   $('foreignCard').hidden = true;
   try {
-    const res = await fetch(`/api/answers?questionUrl=${encodeURIComponent(item.url)}&limit=20`);
+    const res = await fetch(`/api/answers?questionUrl=${encodeURIComponent(qurl)}&limit=20`);
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || data.error || res.status);
     $('compareStatus').textContent = data.degraded ? t('degraded') : '';
@@ -277,7 +488,7 @@ async function openQuestion(idx) {
     state.selected = new Set(items.map((_, i) => i));
     if (items.length === 0) {
       $('answers').innerHTML = `<p class="empty">${esc(t('noResults'))}</p>`;
-      return;
+      return false;
     }
     $('answers').innerHTML = items.map((a, i) => `
       <label class="answer">
@@ -295,8 +506,10 @@ async function openQuestion(idx) {
         else state.selected.delete(i);
       });
     });
+    return true;
   } catch (e) {
     $('compareStatus').textContent = `${t('error')}: ${esc(e.message)}`;
+    return false;
   }
 }
 
@@ -330,10 +543,53 @@ function renderLawPoints(listEl, items) {
   }).join('');
 }
 
-async function doCompare() {
+function provisionsPayload() {
+  return (state.retrievedProvisions || []).slice(0, 4).map((p) => ({
+    id: p.id, law: p.law, article: p.article, text: p.text,
+  }));
+}
+
+function renderProvisions() {
+  const block = $('provisionsBlock');
+  const list = $('provisionsList');
+  if (!block || !list) return;
+  const items = state.retrievedProvisions || [];
+  if (items.length === 0) {
+    block.hidden = true;
+    return;
+  }
+  list.innerHTML = items.map((p) => {
+    const links = (p.sources || []).map((s) =>
+      `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join(' · ');
+    return `<li><p>${p.law ? `<strong>${esc(p.law)}${esc(p.article)}</strong> — ` : ''}${esc(p.text)}</p>${links ? `<p class="meta">${esc(t('sources'))}: ${links}</p>` : ''}</li>`;
+  }).join('');
+  block.hidden = false;
+}
+
+function renderRelated() {
+  const block = $('relatedBlock');
+  const list = $('relatedList');
+  if (!block || !list) return;
+  const items = state.matchedPapers || [];
+  if (items.length === 0) {
+    list.innerHTML = `<li class="empty">${esc(t('noRelated'))}</li>`;
+  } else {
+    list.innerHTML = items.map((p) => {
+      const authors = (p.authors && p.authors.length) ? p.authors.slice(0, 3).join(', ') : t('none');
+      const meta = [authors, p.year || t('none'), p.venue || t('none')].join(' · ');
+      const title = p.link
+        ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.title)}</a>`
+        : esc(p.title);
+      return `<li><p>${title}</p><p class="meta">${esc(meta)}</p><p>${esc(p.relevance)}</p></li>`;
+    }).join('');
+  }
+  block.hidden = false;
+}
+
+async function doCompare(opts = {}) {
   if (state.selected.size === 0) {
     $('compareStatus').textContent = t('needAnswers');
-    return;
+    return false;
   }
   $('compareStatus').textContent = t('loading');
   const answers = [...state.selected].sort((a, b) => a - b).map((i) => state.answers[i]);
@@ -347,6 +603,7 @@ async function doCompare() {
         answers: answers.map((a) => ({ summary: a.summary, url: a.url })),
         language: state.lang,
         model: $('model').value,
+        provisions: provisionsPayload(),
       }),
     });
     const data = await res.json();
@@ -355,18 +612,22 @@ async function doCompare() {
     $('compareSummary').textContent = data.summary || '';
     renderPoints($('consensusList'), data.consensus);
     renderPoints($('divergenceList'), data.divergence);
+    renderProvisions();
+    renderRelated();
     $('compareCard').hidden = false;
     $('foreignCard').hidden = false;
     $('foreignBody').hidden = true;
     $('foreignDisclaimer').hidden = true;
     $('foreignNote').hidden = true;
-    $('compareCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!opts.auto) $('compareCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return true;
   } catch (e) {
     $('compareStatus').textContent = `${t('error')}: ${esc(e.message)}`;
+    return false;
   }
 }
 
-async function doForeign() {
+async function doForeign(opts = {}) {
   $('foreignStatus').textContent = t('loading');
   try {
     const res = await fetch('/api/foreign-compare', {
@@ -376,6 +637,7 @@ async function doForeign() {
         question: state.question,
         language: state.lang,
         model: $('model').value,
+        provisions: provisionsPayload(),
       }),
     });
     const data = await res.json();
@@ -397,24 +659,174 @@ async function doForeign() {
     $('foreignSourceList').innerHTML = (data.sources || []).map((s) =>
       `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a></li>`).join('');
     $('foreignBody').hidden = false;
-    $('foreignCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!opts.auto) $('foreignCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return true;
   } catch (e) {
     $('foreignStatus').textContent = `${t('error')}: ${esc(e.message)}`;
+    return false;
   }
+}
+
+// ---- Auto flow: search -> answers -> compare -> foreign-compare ----
+// One run at a time; a newer search or a manual open cancels the old chain
+// via state.autoRunId. A failed step stops the chain with a clear error and
+// a manual retry button; the chain never retries by itself.
+const AUTO_STEPS = ['search', 'answers', 'compare', 'foreign'];
+
+function pickAutoCandidates() {
+  // Prefer items whose contentType is a question; otherwise any item whose
+  // URL contains /question/<id>/ (answers and articles carry it too).
+  const withUrl = state.results.map((it, idx) => ({
+    idx,
+    qurl: deriveQuestionUrl(it.url),
+    isQ: String(it.contentType || '').toLowerCase() === 'question',
+  })).filter((c) => c.qurl);
+  const seen = new Set();
+  const ordered = [...withUrl.filter((c) => c.isQ), ...withUrl.filter((c) => !c.isQ)]
+    .filter((c) => (seen.has(c.qurl) ? false : (seen.add(c.qurl), true)));
+  return ordered.slice(0, 3);
+}
+
+function renderAutoSteps() {
+  const list = $('autoSteps');
+  if (!list) return;
+  list.innerHTML = AUTO_STEPS.map((s) => {
+    const st = state.auto.steps[s] || 'pending';
+    const label = st === 'running' ? t('stepRunning') : st === 'done' ? t('stepDone') : st === 'failed' ? t('stepFailed') : '';
+    const key = 'step' + s[0].toUpperCase() + s.slice(1);
+    return `<li data-step="${s}" class="auto-step ${st}"><span class="step-name">${esc(t(key))}</span><span class="step-state">${esc(label)}</span></li>`;
+  }).join('');
+}
+
+function setAutoStep(step, st) {
+  state.auto.steps[step] = st;
+  renderAutoSteps();
+}
+
+function showAutoError(msg) {
+  const el = $('autoError');
+  if (!el) return;
+  el.textContent = msg;
+  el.hidden = !msg;
+}
+
+function hideAutoRetry() {
+  const btn = $('autoRetryBtn');
+  if (btn) btn.hidden = true;
+}
+
+function showAutoRetry() {
+  const btn = $('autoRetryBtn');
+  if (btn) btn.hidden = false;
+}
+
+function setAutoButtonsDisabled(disabled) {
+  const c = $('compareBtn');
+  const f = $('foreignBtn');
+  if (c) c.disabled = disabled;
+  if (f) f.disabled = disabled;
+}
+
+function autoFail(step, msg) {
+  setAutoStep(step, 'failed');
+  showAutoError(msg);
+  showAutoRetry();
+  state.auto.running = false;
+  state.auto.failedStep = step;
+  setAutoButtonsDisabled(false);
+}
+
+async function runAutoFlow(fromStep) {
+  const runId = ++state.autoRunId;
+  const stale = () => runId !== state.autoRunId;
+  const start = fromStep || 'answers';
+  state.auto.running = true;
+  state.auto.failedStep = null;
+  hideAutoRetry();
+  showAutoError('');
+  $('autoFlow').hidden = false;
+  if (start === 'answers') {
+    state.auto.steps = { search: 'done' };
+    state.auto.candidates = pickAutoCandidates();
+    state.auto.tryIdx = 0;
+    if (state.auto.candidates.length === 0) {
+      autoFail('answers', t('noQuestionFound'));
+      return;
+    }
+  }
+  renderAutoSteps();
+  setAutoButtonsDisabled(true);
+
+  if (start === 'answers') {
+    setAutoStep('answers', 'running');
+    let ok = false;
+    while (state.auto.tryIdx < state.auto.candidates.length) {
+      const cand = state.auto.candidates[state.auto.tryIdx];
+      document.querySelectorAll('.open-btn').forEach((b) => b.classList.toggle('open', parseInt(b.dataset.idx, 10) === cand.idx));
+      ok = await openQuestion(cand.idx, { auto: true, questionUrl: cand.qurl });
+      if (stale()) return;
+      if (ok) break;
+      state.auto.tryIdx += 1;
+    }
+    if (!ok) {
+      autoFail('answers', t('noUsableAnswers'));
+      return;
+    }
+    setAutoStep('answers', 'done');
+  }
+
+  if (start === 'answers' || start === 'compare') {
+    setAutoStep('compare', 'running');
+    // Auto-select at most the first 5 answers for the comparison.
+    state.selected = new Set(state.answers.slice(0, 5).map((_, i) => i));
+    document.querySelectorAll('#answers input[type=checkbox]').forEach((cb) => {
+      cb.checked = state.selected.has(parseInt(cb.dataset.idx, 10));
+    });
+    const ok = await doCompare({ auto: true });
+    if (stale()) return;
+    if (!ok) {
+      autoFail('compare', $('compareStatus').textContent || t('error'));
+      return;
+    }
+    setAutoStep('compare', 'done');
+  }
+
+  if (start === 'answers' || start === 'compare' || start === 'foreign') {
+    setAutoStep('foreign', 'running');
+    const ok = await doForeign({ auto: true });
+    if (stale()) return;
+    if (!ok) {
+      autoFail('foreign', $('foreignStatus').textContent || t('error'));
+      return;
+    }
+    setAutoStep('foreign', 'done');
+  }
+
+  state.auto.running = false;
+  setAutoButtonsDisabled(false);
+  $('compareCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 $('searchBtn').addEventListener('click', doSearch);
 $('query').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') doSearch();
 });
-$('compareBtn').addEventListener('click', doCompare);
-$('foreignBtn').addEventListener('click', doForeign);
+$('compareBtn').addEventListener('click', () => doCompare());
+$('foreignBtn').addEventListener('click', () => doForeign());
+$('sortZhihuBtn').addEventListener('click', () => setSortMode('zhihu'));
+$('sortVotesBtn').addEventListener('click', () => setSortMode('votes'));
+$('autoRetryBtn').addEventListener('click', () => {
+  if (state.auto.failedStep) runAutoFlow(state.auto.failedStep);
+});
 $('lang').addEventListener('change', (e) => {
   state.lang = e.target.value;
   applyI18n();
+  renderAutoSteps();
+  updateSortNote();
   loadStatus();
 });
 $('model').addEventListener('change', () => {});
 
 applyI18n();
 loadStatus();
+loadKbData();

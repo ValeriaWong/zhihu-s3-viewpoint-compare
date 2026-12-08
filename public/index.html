@@ -41,6 +41,18 @@
     </div>
     <p class="hint" data-i18n="searchHint">知乎内容以中文为主；提问可用中文、英文或俄文，对比结果按上方选择的语言呈现。</p>
     <div id="searchStatus" class="status"></div>
+    <div class="sort-row">
+      <span data-i18n="sortLabel">排序</span>
+      <button id="sortZhihuBtn" class="sort-btn active" type="button" data-i18n="sortZhihu">知乎排序</button>
+      <button id="sortVotesBtn" class="sort-btn" type="button" data-i18n="sortVotes">按赞同数</button>
+    </div>
+    <p id="sortNote" class="hint sort-note" hidden></p>
+    <div id="autoFlow" class="auto-flow" hidden>
+      <h3 data-i18n="autoFlowTitle">自动流程</h3>
+      <ol id="autoSteps" class="auto-steps"></ol>
+      <p id="autoError" class="status" hidden></p>
+      <button id="autoRetryBtn" type="button" data-i18n="autoRetry" hidden>重试</button>
+    </div>
     <div id="results" class="results"></div>
   </section>
 
@@ -65,6 +77,14 @@
         <h3 data-i18n="divergence">分歧</h3>
         <ul id="divergenceList" class="points"></ul>
       </div>
+    </div>
+    <div id="provisionsBlock" hidden>
+      <h3 data-i18n="provisionsTitle">检索到的法条</h3>
+      <ul id="provisionsList" class="points"></ul>
+    </div>
+    <div id="relatedBlock" hidden>
+      <h3 data-i18n="relatedTitle">相关研究</h3>
+      <ul id="relatedList" class="points"></ul>
     </div>
   </section>
 

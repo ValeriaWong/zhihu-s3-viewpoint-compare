@@ -84,3 +84,28 @@ button:hover { background: #0d3f6b; }
   .compare-grid { grid-template-columns: 1fr; }
   .foreign-grid { grid-template-columns: 1fr; }
 }
+
+/* Sort toggle (frontend-only re-sort; default is Zhihu's order). */
+.sort-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: #667085; }
+.sort-btn { padding: 4px 12px; font-size: 13px; background: #eef4fa; color: #0f4c81; border: 1px solid #c9d6e3; }
+.sort-btn:hover { background: #e2edf7; }
+.sort-btn.active { background: #0f4c81; color: #fff; border-color: #0f4c81; }
+.sort-note { margin-top: 6px; }
+
+/* Auto-flow progress panel. */
+.auto-flow { margin-top: 12px; border: 1px solid #c9d6e3; border-radius: 10px; padding: 12px; background: #f8fafc; }
+.auto-flow h3 { margin: 0 0 8px; font-size: 15px; }
+.auto-steps { margin: 0; padding-left: 20px; font-size: 14px; }
+.auto-step { margin-bottom: 4px; }
+.auto-step .step-state { margin-left: 8px; font-size: 13px; color: #667085; }
+.auto-step.running .step-state { color: #b54708; }
+.auto-step.done .step-state { color: #137a3f; }
+.auto-step.failed .step-state { color: #b3261e; }
+.auto-flow .status { margin-top: 8px; }
+#autoRetryBtn { margin-top: 8px; padding: 6px 14px; font-size: 13px; }
+
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Retrieved provisions + related research under the comparison. */
+#provisionsBlock, #relatedBlock { margin-top: 14px; }
+#provisionsList li, #relatedList li { font-size: 14px; }

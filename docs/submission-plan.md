@@ -55,7 +55,7 @@
 
 ## 八、当前状态与待定项
 
-- **当前状态**：项目名已定为“观澜”（2026-11-22，按 2 小时默认规则），一句话介绍已定为 A（2026-11-22 22:18，同规则）。脚手架已完成并通过本地验证（模拟模式下提问、搜索、多回答并列、观点对比全流程可跑通）。演示站已上 Vercel Hobby（2026-12-07 00:29 部署完成并验过）：生产链接 https://zhihu-s3-viewpoint-compare.vercel.app，首页与 /api/status 均正常（模拟模式，secretConfigured false）。主图已备好（docs/images/cover-main.png，1792×1344）。真实数据联调待 Access Secret（Allen 到时生成，走保险箱交接）。
+- **当前状态**：项目名已定为“观澜”（2026-11-22，按 2 小时默认规则），一句话介绍已定为 A（2026-11-22 22:18，同规则）。脚手架已完成并通过本地验证（模拟模式下提问、搜索、多回答并列、观点对比全流程可跑通）。演示站已上 Vercel Hobby（2026-12-07 00:29 部署完成并验过）：生产链接 https://zhihu-s3-viewpoint-compare.vercel.app，首页与 /api/status 均正常（模拟模式，secretConfigured false）。主图已备好（docs/images/cover-main.png，1792×1344）。真实数据联调待 Access Secret（Allen 到时生成，走保险箱交接）。2026-12-08 自动流程优化已上线：搜完自动展开首条问题并依次完成回答加载、观点对比、外国法对照（每次搜索最多 2 次直答调用），另加前端排序切换（默认知乎排序）、内置法条检索（11 条）与相关研究（25 篇论文）；知乎官方知识库上传未做，待 Allen 提供法律文本后再接。
 - **待定**：
   1. 演示链接：https://zhihu-s3-viewpoint-compare.vercel.app（已部署，2026-12-07 00:29 验过）。
   2. 真实数据联调：待 Access Secret。
