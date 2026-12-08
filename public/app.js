@@ -45,6 +45,8 @@ const I18N = {
     mockNote: '模拟模式：未配置 Access Secret，展示模拟数据。接通真实数据：在 developer.zhihu.com/profile 生成 Access Secret，交给 MK，设置为 Vercel 环境变量 ZHIHU_ACCESS_SECRET 后重新部署即可。',
     quota: '剩余额度',
     noResults: '没有找到相关结果，换个问法试试。',
+    noAnswers: '该条目暂无可对比的回答。',
+    staleResultNote: '以下结果属于上一问题「{q}」，与当前打开的条目不同；勾选回答后可重新生成。',
     loading: '加载中…',
     error: '请求失败',
     pickFirst: '先搜索并点一个问题，拉取它的多条回答摘要。',
@@ -145,6 +147,8 @@ const I18N = {
     mockNote: 'Mock mode: no Access Secret configured; showing mock data. For live data, generate an Access Secret at developer.zhihu.com/profile, hand it to MK, and it will be set as the Vercel env var ZHIHU_ACCESS_SECRET and redeployed.',
     quota: 'Remaining quota',
     noResults: 'No results found; try a different phrasing.',
+    noAnswers: 'This item has no answers to compare.',
+    staleResultNote: 'These results belong to the previous question “{q}” and differ from the item just opened; tick answers to regenerate.',
     loading: 'Loading…',
     error: 'Request failed',
     pickFirst: 'Search first, then open a question to load its answer summaries.',
@@ -245,6 +249,8 @@ const I18N = {
     mockNote: 'Демо-режим: Access Secret не настроен; показаны демонстрационные данные. Для реальных данных создайте Access Secret на developer.zhihu.com/profile, передайте его MK: он будет задан как переменная окружения Vercel ZHIHU_ACCESS_SECRET, после чего будет выполнен повторный деплой.',
     quota: 'Остаток квоты',
     noResults: 'Ничего не найдено; попробуйте другую формулировку.',
+    noAnswers: 'У этого материала нет ответов для сравнения.',
+    staleResultNote: 'Эти результаты относятся к предыдущему вопросу «{q}» и не связаны с только что открытым материалом; отметьте ответы, чтобы создать заново.',
     loading: 'Загрузка…',
     error: 'Ошибка запроса',
     pickFirst: 'Сначала выполните поиск и откройте вопрос, чтобы загрузить краткие ответы.',
@@ -332,6 +338,15 @@ const state = {
   lastForeign: null,
   lastCompare: null,
   lastCompareFallback: false,
+  // Provenance of the displayed main-line results: which question each card
+  // was generated for. openQuestion never clears a generated card; when the
+  // opened question differs, the card stays but is labelled as belonging to
+  // the previous question (renderStaleNotes), so the step rail and the
+  // content never contradict each other.
+  compareQuestionUrl: '',
+  compareQuestionTitle: '',
+  foreignQuestionUrl: '',
+  foreignQuestionTitle: '',
   provisionLang: {},
   evidenceOpen: true,
 };
@@ -384,14 +399,21 @@ function clearForeignDom() {
 
 function resetForeignView() {
   state.lastForeign = null;
+  state.foreignQuestionUrl = '';
+  state.foreignQuestionTitle = '';
   const el = $('foreignStatus');
   if (el) el.textContent = '';
   clearForeignDom();
   if ($('foreignEmpty')) $('foreignEmpty').hidden = false;
   if ($('foreignBtn')) $('foreignBtn').textContent = t('foreignBtn');
+  if ($('foreignStaleNote')) $('foreignStaleNote').hidden = true;
 }
 
 function resetCompareView() {
+  state.lastCompare = null;
+  state.lastCompareFallback = false;
+  state.compareQuestionUrl = '';
+  state.compareQuestionTitle = '';
   const setText = (id, v) => { const el = $(id); if (el) el.textContent = v; };
   const setHtml = (id) => { const el = $(id); if (el) el.innerHTML = ''; };
   setText('compareSummary', '');
@@ -399,6 +421,8 @@ function resetCompareView() {
   ['consensusList', 'divergenceList'].forEach(setHtml);
   if ($('compareEmpty')) $('compareEmpty').hidden = false;
   if ($('compareBody')) $('compareBody').hidden = true;
+  if ($('compareFallback')) $('compareFallback').hidden = true;
+  if ($('compareStaleNote')) $('compareStaleNote').hidden = true;
   // Evidence lists are left alone here: doSearch / openQuestion re-run
   // retrieval and re-render them for the new question.
 }
@@ -687,8 +711,13 @@ async function openQuestion(idx, opts = {}) {
   $('answers').innerHTML = '';
   $('answersWrap').hidden = false;
   document.querySelectorAll('.result').forEach((el) => el.classList.toggle('active', parseInt(el.dataset.idx, 10) === idx));
-  resetCompareView();
-  resetForeignView();
+  // Opening a question only inspects its answers: it must NOT reset the
+  // generated compare/foreign cards. The old code unconditionally called
+  // resetCompareView()/resetForeignView() here, so expanding an answer list
+  // wiped both cards while the step rail still showed all ✓. A generated
+  // card now survives until it is regenerated (doCompare/doForeign) or a
+  // new search starts (doSearch); renderStaleNotes() labels it when it
+  // belongs to another question, so the rail and the content never disagree.
   try {
     const res = await fetch(`/api/answers?questionUrl=${encodeURIComponent(qurl)}&limit=20`);
     const data = await res.json();
@@ -696,12 +725,24 @@ async function openQuestion(idx, opts = {}) {
     if (looksLikeJson(data.summary)) throw new Error(t('badFormat'));
     $('compareStatus').textContent = data.degraded ? t('degraded') : '';
     const items = data.items || [];
-    state.answers = items;
-    state.selected = new Set(items.map((_, i) => i));
     if (items.length === 0) {
-      $('answers').innerHTML = `<p class="empty">${esc(t('noResults'))}</p>`;
+      // Precise copy: this item (e.g. a column article) simply has no
+      // answers to compare — this is not a failed search. Keep the
+      // previously loaded answer list, the generated compare/foreign cards
+      // and the step rail exactly as they are; only the answers panel says
+      // so. Regeneration is disabled until an item with answers is opened
+      // (manual opens only — the auto flow owns the button state while it
+      // runs, so a 0-answer candidate must not touch it).
+      $('answers').innerHTML = `<p class="empty">${esc(t('noAnswers'))}</p>`;
+      const cb = $('compareBtn');
+      if (cb && !opts.auto) cb.disabled = true;
+      renderStaleNotes();
       return false;
     }
+    state.answers = items;
+    state.selected = new Set(items.map((_, i) => i));
+    const cb2 = $('compareBtn');
+    if (cb2 && !opts.auto) cb2.disabled = false;
     renderAnswers();
     // Evidence belongs to the current question: re-run retrieval so the
     // provisions/papers shown match the opened question, not the last search.
@@ -709,9 +750,14 @@ async function openQuestion(idx, opts = {}) {
     state.matchedPapers = retrievePapers(state.question);
     renderProvisions();
     renderRelated();
+    renderStaleNotes();
     return true;
   } catch (e) {
     $('compareStatus').textContent = `${t('error')}: ${esc(e.message)}`;
+    // A failed fetch must not blank the answers panel when an earlier
+    // question's answers are still loaded.
+    if (state.answers.length) renderAnswers();
+    renderStaleNotes();
     return false;
   }
 }
@@ -719,7 +765,7 @@ async function openQuestion(idx, opts = {}) {
 function renderAnswers() {
   const items = state.answers;
   if (!items || items.length === 0) {
-    $('answers').innerHTML = `<p class="empty">${esc(t('noResults'))}</p>`;
+    $('answers').innerHTML = `<p class="empty">${esc(t('noAnswers'))}</p>`;
     return;
   }
   $('answers').innerHTML = items.map((a, i) => `
@@ -881,6 +927,8 @@ async function doCompare(opts = {}) {
     $('compareStatus').textContent = data.degraded ? t('degraded') : '';
     state.lastCompare = data;
     state.lastCompareFallback = data.fallback === true;
+    state.compareQuestionUrl = state.questionUrl;
+    state.compareQuestionTitle = state.question;
     renderFallbackNotes();
     $('compareSummary').textContent = data.summary || '';
     renderPoints($('consensusList'), data.consensus);
@@ -891,10 +939,21 @@ async function doCompare(opts = {}) {
     $('compareBody').hidden = false;
     $('foreignEmpty').hidden = false;
     $('foreignBody').hidden = true;
+    // Foreign content was cleared at the start of this regeneration, so its
+    // rail step goes back to pending until doForeign runs again. (In the
+    // auto flow the foreign branch sets it running right after.)
+    setStep('compare', 'done');
+    setStep('foreign', 'pending');
+    renderStaleNotes();
     if (!opts.auto) $('compareStage').scrollIntoView({ behavior: 'smooth', block: 'start' });
     return true;
   } catch (e) {
     $('compareStatus').textContent = `${t('error')}: ${esc(e.message)}`;
+    // Both cards were cleared at the start; the rail must not keep showing
+    // them as done. (runAutoFlow overrides the compare step with 'failed'
+    // right after, via autoFail.)
+    setStep('compare', 'pending');
+    setStep('foreign', 'pending');
     return false;
   }
 }
@@ -930,6 +989,8 @@ function renderForeign() {
   // Never render a raw JSON blob as the summary: if the payload's summary
   // looks like JSON source, treat the generation as failed instead.
   if (looksLikeJson(data.summary)) {
+    state.lastForeign = null;
+    setStep('foreign', 'pending');
     clearForeignDom();
     if ($('foreignEmpty')) $('foreignEmpty').hidden = false;
     $('foreignStatus').textContent = `${t('error')}: ${t('badFormat')}`;
@@ -963,6 +1024,24 @@ function setForeignLang(mode) {
   if (o) o.classList.toggle('active', mode === 'original');
   if (tr) tr.classList.toggle('active', mode === 'translated');
   renderForeign();
+}
+
+// Label a generated card that belongs to a different question than the one
+// currently opened. The card stays visible (with this note) instead of
+// being silently cleared, so the step rail (still ✓) and the content agree.
+function renderStaleNotes() {
+  const c = $('compareStaleNote');
+  if (c) {
+    const stale = Boolean(state.lastCompare && state.questionUrl && state.compareQuestionUrl && state.questionUrl !== state.compareQuestionUrl);
+    c.hidden = !stale;
+    if (stale) c.textContent = t('staleResultNote').replace('{q}', state.compareQuestionTitle || state.compareQuestionUrl);
+  }
+  const f = $('foreignStaleNote');
+  if (f) {
+    const stale = Boolean(state.lastForeign && state.questionUrl && state.foreignQuestionUrl && state.questionUrl !== state.foreignQuestionUrl);
+    f.hidden = !stale;
+    if (stale) f.textContent = t('staleResultNote').replace('{q}', state.foreignQuestionTitle || state.foreignQuestionUrl);
+  }
 }
 
 // Fallback note: shown above a card when its result came from the fast-model
@@ -1002,14 +1081,21 @@ async function doForeign(opts = {}) {
     if (!res.ok) throw new Error(data.detail || data.error || res.status);
     if (looksLikeJson(data.summary)) throw new Error(t('badFormat'));
     state.lastForeign = data;
+    state.foreignQuestionUrl = state.questionUrl;
+    state.foreignQuestionTitle = state.question;
     $('foreignEmpty').hidden = true;
     $('foreignBody').hidden = false;
     $('foreignBtn').textContent = t('foreignBtnAgain');
     renderForeign();
+    setStep('foreign', 'done');
+    renderStaleNotes();
     if (!opts.auto) $('foreignStage').scrollIntoView({ behavior: 'smooth', block: 'start' });
     return true;
   } catch (e) {
     $('foreignStatus').textContent = `${t('error')}: ${esc(e.message)}`;
+    // The card was cleared at the start; the rail must not keep showing
+    // it as done. (runAutoFlow overrides with 'failed' via autoFail.)
+    setStep('foreign', 'pending');
     return false;
   }
 }
@@ -1208,6 +1294,7 @@ function rerenderAll() {
     renderPoints($('divergenceList'), state.lastCompare.divergence);
   }
   if (state.lastForeign) renderForeign();
+  renderStaleNotes();
   renderProvisions();
   renderRelated();
   renderFallbackNotes();
