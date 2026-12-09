@@ -84,6 +84,7 @@ main { padding: 20px 0 40px; }
 .status:empty { display: none; }
 .fallback-note { color: var(--amber-text); background: var(--amber-bg); border: 1px solid var(--amber-border); border-radius: 8px; padding: 8px 12px; }
 .stale-note { color: var(--muted); background: #f8fafc; border: 1px dashed #d5d8de; border-radius: 8px; padding: 8px 12px; }
+.main-question { color: var(--muted); background: #f8fafc; border: 1px solid #d5d8de; border-radius: 8px; padding: 8px 12px; }
 .mock-note { margin: 10px 0 0; font-size: 13px; background: rgba(255, 176, 32, 0.14); border: 1px solid rgba(255, 176, 32, 0.55); padding: 8px 10px; border-radius: 8px; }
 .foot { color: var(--muted); font-size: 12px; text-align: center; padding: 8px 0; }
 

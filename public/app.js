@@ -47,6 +47,7 @@ const I18N = {
     noResults: '没有找到相关结果，换个问法试试。',
     noAnswers: '该条目暂无可对比的回答。',
     staleResultNote: '以下结果属于上一问题「{q}」，与当前打开的条目不同；勾选回答后可重新生成。',
+    mainQuestion: '主线问题：{q}',
     loading: '加载中…',
     error: '请求失败',
     pickFirst: '先搜索并点一个问题，拉取它的多条回答摘要。',
@@ -149,6 +150,7 @@ const I18N = {
     noResults: 'No results found; try a different phrasing.',
     noAnswers: 'This item has no answers to compare.',
     staleResultNote: 'These results belong to the previous question “{q}” and differ from the item just opened; tick answers to regenerate.',
+    mainQuestion: 'Main question: {q}',
     loading: 'Loading…',
     error: 'Request failed',
     pickFirst: 'Search first, then open a question to load its answer summaries.',
@@ -251,6 +253,7 @@ const I18N = {
     noResults: 'Ничего не найдено; попробуйте другую формулировку.',
     noAnswers: 'У этого материала нет ответов для сравнения.',
     staleResultNote: 'Эти результаты относятся к предыдущему вопросу «{q}» и не связаны с только что открытым материалом; отметьте ответы, чтобы создать заново.',
+    mainQuestion: 'Основной вопрос: {q}',
     loading: 'Загрузка…',
     error: 'Ошибка запроса',
     pickFirst: 'Сначала выполните поиск и откройте вопрос, чтобы загрузить краткие ответы.',
@@ -407,6 +410,7 @@ function resetForeignView() {
   if ($('foreignEmpty')) $('foreignEmpty').hidden = false;
   if ($('foreignBtn')) $('foreignBtn').textContent = t('foreignBtn');
   if ($('foreignStaleNote')) $('foreignStaleNote').hidden = true;
+  if ($('foreignMainQuestion')) $('foreignMainQuestion').hidden = true;
 }
 
 function resetCompareView() {
@@ -423,6 +427,7 @@ function resetCompareView() {
   if ($('compareBody')) $('compareBody').hidden = true;
   if ($('compareFallback')) $('compareFallback').hidden = true;
   if ($('compareStaleNote')) $('compareStaleNote').hidden = true;
+  if ($('compareMainQuestion')) $('compareMainQuestion').hidden = true;
   // Evidence lists are left alone here: doSearch / openQuestion re-run
   // retrieval and re-render them for the new question.
 }
@@ -1029,18 +1034,39 @@ function setForeignLang(mode) {
 // Label a generated card that belongs to a different question than the one
 // currently opened. The card stays visible (with this note) instead of
 // being silently cleared, so the step rail (still ✓) and the content agree.
+//
+// Each card also names its main-line question ("主线问题：<title>") whenever
+// it has content. The label and the stale note are mutually exclusive per
+// card: when the opened item IS the main-line question the label shows and
+// the stale note hides; when it differs, the stale note (which already names
+// that question) shows and the label hides — so the title appears exactly
+// once and the two can never contradict or duplicate each other. The rail
+// keeps meaning "the main-line flow completed"; the label says which
+// question it completed for.
 function renderStaleNotes() {
   const c = $('compareStaleNote');
+  const cq = $('compareMainQuestion');
   if (c) {
     const stale = Boolean(state.lastCompare && state.questionUrl && state.compareQuestionUrl && state.questionUrl !== state.compareQuestionUrl);
     c.hidden = !stale;
     if (stale) c.textContent = t('staleResultNote').replace('{q}', state.compareQuestionTitle || state.compareQuestionUrl);
   }
+  if (cq) {
+    const show = Boolean(state.lastCompare && !(c && !c.hidden));
+    cq.hidden = !show;
+    if (show) cq.textContent = t('mainQuestion').replace('{q}', state.compareQuestionTitle || state.compareQuestionUrl);
+  }
   const f = $('foreignStaleNote');
+  const fq = $('foreignMainQuestion');
   if (f) {
     const stale = Boolean(state.lastForeign && state.questionUrl && state.foreignQuestionUrl && state.questionUrl !== state.foreignQuestionUrl);
     f.hidden = !stale;
     if (stale) f.textContent = t('staleResultNote').replace('{q}', state.foreignQuestionTitle || state.foreignQuestionUrl);
+  }
+  if (fq) {
+    const show = Boolean(state.lastForeign && !(f && !f.hidden));
+    fq.hidden = !show;
+    if (show) fq.textContent = t('mainQuestion').replace('{q}', state.foreignQuestionTitle || state.foreignQuestionUrl);
   }
 }
 
